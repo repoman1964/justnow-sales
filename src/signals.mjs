@@ -1,10 +1,12 @@
 // What the JUSTNOW prospecting tool looks for, in one place: the Maps searches per trade, chains to skip, tools that already do what
 // JUSTNOW does, site builders, and field-service software (the council's "pays for software" signal). Edit lists here.
 
-/** Maps search words per trade. `--keyword` on pull.mjs overrides. */
+/**
+ * Maps search words per trade. `--keyword` on pull.mjs overrides. Visual before/after, higher-ticket trades only: house
+ * cleaning was dropped 2026-12-14 (low ticket, not visual).
+ */
 export const TRADES = {
   'pressure-washing': ['pressure washing'],
-  cleaning: ['house cleaning'],
   painting: ['house painter'],
   'cabinet-refinishing': ['cabinet refinishing'],
   roofing: ['roofing contractor'],
@@ -17,8 +19,7 @@ export const TRADES = {
 /** Franchise and national brands: corporate controls the site. Matched against the business name, case-insensitive. */
 export const FRANCHISES = [
   'window genie', 'men in kilts', 'shack shine', 'pressure pros', 'pure maintenance', 'fish window cleaning',
-  'molly maid', 'merry maids', 'the maids', 'two maids', 'maidpro', 'maid right', 'maid brigade', 'home clean heroes',
-  'the cleaning authority', 'mint condition', 'sparkle team', 'jan-pro', 'jani-king', 'servpro', 'stanley steemer', 'chem-dry',
+  'servpro', 'stanley steemer', 'chem-dry',
   'certapro', 'five star painting', 'fresh coat', 'sherwin-williams', 'kitchen tune-up', 'n-hance', 'dreammaker',
   'mr. handyman', 'ace handyman', 'handyman connection', 'ars rescue rooter', 'mosquito joe', 'weed man', 'trugreen', 'lawn doctor',
   'the grounds guys', 'u.s. lawns', 'bath fitter', 're-bath', 'precision garage door', 'roof maxx', 'mighty dog roofing',
@@ -76,6 +77,6 @@ export const BOT_CHECK = /checking your browser|verify you are human|just a mome
 /**
  * Trades the justnow-widget repo has a niche for (its niches/ folder), so a prospect's row can hand straight over to
  * `node widget/setup.mjs --place <place_id> --url <site> --niche <trade>`. As of 2026-12-14 only pressure-washing has the
- * example job photos widget/mockup.mjs needs; cleaning has its niche but no photos yet. Add a trade here when its niche lands.
+ * example job photos widget/mockup.mjs needs. Add a trade here when its niche lands.
  */
-export const JUSTNOW_NICHES = ['pressure-washing', 'cleaning'];
+export const JUSTNOW_NICHES = ['pressure-washing'];

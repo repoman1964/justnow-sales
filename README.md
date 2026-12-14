@@ -18,7 +18,7 @@ node src/score.mjs --limit 100 [--exclude sent.csv]        # -> work/<trade>-<da
 For a first try, keep it small: `--cities Decatur` on `pull`, then `--limit 20` on `score`.
 
 ### `pull` flags
-- `--trade`: one of the trades in `src/signals.mjs` (pressure-washing, cleaning, painting, cabinet-refinishing, roofing, fencing, landscaping, concrete, remodeling), or any name together with `--keyword "<maps search>"`.
+- `--trade`: one of the trades in `src/signals.mjs` (pressure-washing, painting, cabinet-refinishing, roofing, fencing, landscaping, concrete, remodeling), or any name together with `--keyword "<maps search>"`.
 - `--cities Atlanta,Decatur`: search only these cities (default: all 39 in `data/atlanta-areas.json`).
 
 ### `score` flags
@@ -87,7 +87,7 @@ node widget/setup.mjs --place <place_id> --url <their site> --niche <trade>
 
 Then run `brand.mjs`, `publish.mjs`, `ops/owner-link.mjs` and `mockup.mjs` there, as its README says.
 
-The trades the widget repo has a niche for are listed in `JUSTNOW_NICHES` in `src/signals.mjs`. As of 2026-12-14 only pressure-washing has the example job photos that the mockup needs. Cleaning has a niche but no photos yet. Other trades can be pulled and scored, but they can't get a preview until the widget repo has a niche for them.
+The trades the widget repo has a niche for are listed in `JUSTNOW_NICHES` in `src/signals.mjs`. As of 2026-12-14 that's only pressure-washing. House cleaning was dropped as a trade on 2026-12-14 (low ticket, not visual). Other trades can be pulled and scored, but they can't get a preview until the widget repo has a niche for them.
 
 ## Files
 
