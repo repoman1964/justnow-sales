@@ -1,0 +1,16 @@
+{
+  "name": "justnow-prospecting",
+  "private": true,
+  "type": "module",
+  "description": "The JUSTNOW prospecting tool: find and score the local service businesses that get a JUSTNOW preview",
+  "scripts": {
+    "test": "node --test src/*.test.mjs",
+    "pull": "node src/pull.mjs",
+    "score": "node src/score.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.132.0",
+    "sharp": "^0.35.4",
+    "zod": "^4.6.5"
+  }
+}

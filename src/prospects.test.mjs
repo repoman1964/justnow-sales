@@ -1,0 +1,187 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { analyzeGallery, analyzeSite, copyrightYear, newestDate } from './site.mjs';
+import { cheapRuleOut, isFranchise, ownDomain, reviewStats, scoreProspect, setupCommand, toCsv } from './score.mjs';
+import { merge } from './pull.mjs';
+import { exifDate, galleryImages, photoDates, wpUploadDate } from './photos.mjs';
+
+const TODAY = new Date('2026-12-14T12:00:00Z');
+const page = (body, head = '<meta name="viewport" content="width=device-width">') => `<html><head>${head}</head><body>${body}</body></html>`;
+
+test('copyright year takes the latest year in a range and ignores other numbers', () => {
+  assert.equal(copyrightYear('Call 404-555-2019. © 2019 - 2022 Acme Washing'), 2022);
+  assert.equal(copyrightYear('Copyright 2024 Acme'), 2024);
+  assert.equal(copyrightYear('All rights reserved'), null);
+});
+
+test('newest date skips future dates and reads common formats', () => {
+  assert.equal(newestDate('Posted Nov 3, 2026 and 12/01/2026, event Jan 5 2027', TODAY).toISOString().slice(0, 10), '2026-12-01');
+  assert.equal(newestDate('Updated 2025-06-30', TODAY).toISOString().slice(0, 10), '2025-06-30');
+  assert.equal(newestDate('no dates here', TODAY), null);
+});
+
+test('analyzeSite reads builder, gallery, stale copyright, stock photos, socials, competitors and field software', () => {
+  const html = page(`
+    <link href="/wp-content/themes/x/style.css">
+    <a href="/services">Services</a><a href="https://facebook.com/acme">fb</a>
+    <img src="https://images.unsplash.com/photo-123.jpg"><footer>&copy; 2021 Acme</footer>
+    <iframe src="https://clienthub.getjobber.com/client_hubs/abc/public/work_request/new"></iframe>`);
+  const s = analyzeSite(html, 'https://acme.com/', TODAY);
+  assert.equal(s.builder, 'WordPress');
+  assert.equal(s.gallery, false);
+  assert.equal(s.copyrightStale, true);
+  assert.equal(s.stockPhotos, 1);
+  assert.equal(s.facebook, true);
+  assert.equal(s.instagram, false);
+  assert.deepEqual(s.fieldSoftware, ['Jobber']);
+  assert.deepEqual(s.competitors, []);
+  assert.equal(s.mobile && s.https, true);
+
+  const nn = analyzeSite(page('<a href="/our-work">Our Work</a><script src="https://api.sidebox.com/nearbynow.co/x.js"></script>'), 'https://b.com', TODAY);
+  assert.equal(nn.gallery, true);
+  assert.deepEqual(nn.competitors, ['Nearby Now']);
+  assert.equal(analyzeSite('<title>Just a moment...</title>', 'https://c.com', TODAY).blocked, true);
+});
+
+test('own domain drops Facebook, Yelp and free builder subdomains', () => {
+  assert.equal(ownDomain({ url: 'https://www.AcmeWash.com/' }), 'acmewash.com');
+  assert.equal(ownDomain({ url: 'https://facebook.com/acme' }), null);
+  assert.equal(ownDomain({ domain: 'acme.wixsite.com' }), null);
+  assert.equal(ownDomain({}), null);
+});
+
+test('cheap rule-outs: no site, few reviews, franchise, chain, location page', () => {
+  const base = { name: 'Acme Pressure Washing', url: 'https://acme.com/', votes: 40 };
+  assert.equal(cheapRuleOut(base), null);
+  assert.equal(cheapRuleOut({ ...base, url: 'https://facebook.com/acme' }), 'no website of its own');
+  assert.match(cheapRuleOut({ ...base, votes: 9 }), /only 9/);
+  assert.equal(cheapRuleOut({ ...base, name: 'Window Genie of North Atlanta' }), 'franchise');
+  assert.match(cheapRuleOut(base, { 'acme.com': 3 }), /chain/);
+  assert.equal(cheapRuleOut({ ...base, url: 'https://brand.com/locations/atlanta/' }), 'location page on a brand site');
+  assert.match(cheapRuleOut({ ...base, rating: 4.2 }), /rating 4.2/);
+  assert.equal(cheapRuleOut({ ...base, rating: 4.3 }), null);
+  assert.equal(isFranchise('Stars Cleaning'), false); // word boundaries: no false hits inside words
+});
+
+test('review stats count the last 60 days and owner replies', () => {
+  const r = reviewStats([
+    { timestamp: '2026-12-01 10:00:00 +00:00', owner_answer: 'Thanks!' },
+    { timestamp: '2026-11-01 10:00:00 +00:00', owner_answer: null },
+    { timestamp: '2026-08-01 10:00:00 +00:00', owner_answer: 'Thank you' },
+  ], TODAY);
+  assert.equal(r.last60, 2);
+  assert.equal(r.newestDays, 13);
+  assert.ok(Math.abs(r.replyShare - 2 / 3) < 1e-9);
+  assert.equal(reviewStats([], TODAY).newestDays, null);
+});
+
+test('gallery page: stale, stock and towns named', () => {
+  const g = analyzeGallery('<h2>Driveway in Decatur</h2><p>June 2024</p><img src="/a.jpg"><img src="https://images.pexels.com/b.jpg"><img src="/logo.png">', TODAY, ['Decatur', 'Tucker'], 'https://acme.com/gallery');
+  assert.deepEqual(g, { images: 3, stockPhotos: 1, newestDate: '2024-06-01', recentDated: false, localMentions: 1,
+    photoUrls: ['https://acme.com/a.jpg', 'https://images.pexels.com/b.jpg'] });
+});
+
+test('scoring: a stale gallery plus ads is tier A, no gallery and no ads is C, a fresh local gallery scores 0 for the gallery', () => {
+  const c = { name: 'Acme', rating: 4.8, votes: 120, photos: 80, claimed: true };
+  const busy = { last60: 6, newestDays: 3, replyShare: 0.5 };
+  const withGallery = analyzeSite(page('<a href="/gallery">Gallery</a><a href="https://instagram.com/a">ig</a><p>© 2022</p><link href="/wp-content/x.css">'), 'https://a.com', TODAY);
+  assert.equal(withGallery.galleryUrl, 'https://a.com/gallery');
+  const stale = { images: 20, stockPhotos: 3, newestDate: null, recentDated: false, localMentions: 0 };
+  const hot = scoreProspect(c, withGallery, busy, { count: 4 }, stale, null, TODAY);
+  assert.equal(hot.score, 100);
+  assert.equal(hot.tier, 'A');
+  assert.match(hot.why, /gallery: no dates found, stock photos, no towns named; running Google ads/);
+
+  const noGallery = analyzeSite(page('<p>© 2026</p>'), 'https://b.com', TODAY);
+  const quiet = scoreProspect(c, noGallery, busy, { count: 0 }, null, null, TODAY);
+  assert.equal(quiet.parts.gallery, 25);
+  assert.equal(quiet.tier, 'C');
+  assert.equal(scoreProspect(c, noGallery, busy, { count: 2 }, null, null, TODAY).score, 67); // no gallery + ads: 25 + 30 + modern 8 + photos 4
+
+  const fresh = scoreProspect(c, withGallery, busy, { count: 0 }, { images: 30, stockPhotos: 0, newestDate: '2026-12-01', localMentions: 4 }, null, TODAY);
+  assert.equal(fresh.parts.gallery, 0);
+  assert.match(fresh.why, /gallery is fresh and local/);
+});
+
+test('pass/fail: review velocity, stale reviews, Jobber- or Housecall-built sites; a Jobber embed on WordPress gets +5', () => {
+  const c = { name: 'Acme', rating: 4.8, votes: 120 };
+  const wp = analyzeSite(page('<link href="/wp-content/x.css"><iframe src="https://clienthub.getjobber.com/client_hubs/x/public/work_request/new"></iframe>'), 'https://a.com', TODAY);
+  assert.equal(wp.builder, 'WordPress');
+  const r = scoreProspect(c, wp, { last60: 3, newestDays: 2, replyShare: 0 }, { count: 0 });
+  assert.equal(r.parts.bonus, 5);
+  assert.match(r.why, /Jobber booking embed/);
+
+  assert.match(scoreProspect(c, wp, { last60: 1, newestDays: 20, replyShare: 0 }, null).ruledOut, /1 reviews in 60 days \(needs 2\)/);
+  assert.match(scoreProspect(c, wp, { last60: 0, newestDays: 200, replyShare: 0 }, null).ruledOut, /no Google review in 200 days/);
+  const jobberSite = analyzeSite(page('<footer>Powered by Jobber</footer>'), 'https://c.com', TODAY);
+  assert.equal(scoreProspect(c, jobberSite, null, null).ruledOut, 'built on Jobber website (no custom code)');
+  const hcpSite = analyzeSite(page('<footer>Websites by Housecall Pro</footer>'), 'https://d.com', TODAY);
+  assert.match(scoreProspect(c, hcpSite, null, null).ruledOut, /Housecall Pro website/);
+  assert.equal(scoreProspect(c, null, null, null).ruledOut, 'site did not load');
+});
+
+test('CSV puts the best first, quotes commas, and carries the check links', () => {
+  const p = (name, score) => ({ name, place_id: `id-${name}`, trade: 'pressure-washing', url: 'https://acme.com/', votes: 30, result: score == null ? { ruledOut: 'franchise' } : { score, tier: 'B', why: 'a, b' } });
+  const lines = toCsv([p('Low', 50), p('Out', null), p('High', 80)]).trim().split('\n');
+  assert.match(lines[1], /^B,80,High/);
+  assert.match(lines[2], /^B,50,Low,.*"a, b"/);
+  assert.match(lines[3], /,franchise$/);
+  assert.match(lines[1], /adstransparency\.google\.com\/\?region=US&domain=acme\.com/);
+  assert.match(lines[1], /facebook\.com\/ads\/library\/.*q=High/);
+});
+
+test('merge keeps one entry per place and remembers every city it showed up in', () => {
+  const by = {};
+  assert.equal(merge(by, [{ place_id: 'p1', title: 'A', rating: { value: 4.9, votes_count: 50 } }, { place_id: 'd', is_directory_item: true }], 'pw', 'Decatur'), 1);
+  assert.equal(merge(by, [{ place_id: 'p1', title: 'A' }], 'pw', 'Tucker'), 0);
+  assert.deepEqual(by.p1.searchedIn, ['Decatur', 'Tucker']);
+  assert.equal(by.p1.votes, 50);
+});
+
+test('photo dates: WordPress paths win, camera dates next, Wayback only without WordPress dates, unknown is not stale', async () => {
+  assert.equal(wpUploadDate('https://a.com/wp-content/uploads/2021/05/drive-1024x768.jpg'), '2021-05-01');
+  assert.equal(wpUploadDate('https://static.wixstatic.com/media/abc.jpg'), null);
+  assert.equal(exifDate(Buffer.from('xxExif\0\0 2023:06:14 10:22:01 junk 2024:01:02 08:00:00 2031:01:01 00:00:00'), TODAY), '2023-06-14');
+  assert.equal(exifDate(Buffer.from('no dates'), TODAY), null);
+
+  const imgs = galleryImages('<img src="/wp-content/uploads/2021/05/a-300x200.jpg"><img data-src="/wp-content/uploads/2021/05/a.jpg"><img src="/x.jpg"><img src="/icon.svg">', 'https://a.com/gallery');
+  assert.deepEqual(imgs, ['https://a.com/wp-content/uploads/2021/05/a-300x200.jpg', 'https://a.com/x.jpg']);
+
+  let waybackCalls = 0;
+  const firstSeen = async () => { waybackCalls++; return '2019-03-04'; };
+  const wp = await photoDates(imgs, { today: TODAY, exif: async () => '2022-08-01', firstSeen });
+  assert.equal(wp.newest, '2022-08-01');
+  assert.equal(wp.source, 'camera');
+  assert.equal(waybackCalls, 0); // WordPress dates found: no Wayback lookups
+
+  const wix = await photoDates(['https://static.wixstatic.com/media/a.jpg', 'https://static.wixstatic.com/media/b.jpg'], { today: TODAY, exif: async () => null, firstSeen });
+  assert.equal(wix.newest, '2019-03-04');
+  assert.equal(wix.source, 'wayback');
+  assert.equal(waybackCalls, 2);
+
+  const none = await photoDates(['https://x.com/a.jpg'], { today: TODAY, exif: async () => null, firstSeen: async () => null });
+  assert.equal(none.newest, null);
+});
+
+test('photo dates and the Claude photo check feed the gallery score', () => {
+  const c = { name: 'Acme', rating: 4.8, votes: 120, photos: 80, claimed: true };
+  const site = analyzeSite(page('<a href="/gallery">Gallery</a>'), 'https://a.com', TODAY);
+  const g = { images: 20, stockPhotos: 0, newestDate: null, localMentions: 2 };
+  const busy = { last60: 4, newestDays: 3, replyShare: 0 };
+  // A recent photo date makes the gallery fresh even with no date written on the page.
+  assert.equal(scoreProspect(c, site, busy, null, { ...g, photoNewest: '2026-11-20', photoSource: 'camera' }, null, TODAY).parts.gallery, 0);
+  const old = scoreProspect(c, site, busy, null, { ...g, photoNewest: '2021-05-01', photoSource: 'wordpress' }, null, TODAY);
+  assert.equal(old.parts.gallery, 30);
+  assert.match(old.why, /gallery: newest 2021-05 \(wordpress date\)/);
+  // Claude says the photos look stock: +10. Claude says it already shows recent real work: capped at 10.
+  assert.equal(scoreProspect(c, site, busy, null, g, { looksStock: true, note: 'Stock images.' }, TODAY).parts.gallery, 40);
+  const good = scoreProspect(c, site, busy, null, g, { looksStock: false, showsRecentRealWork: true, note: 'Plenty of recent jobs.' }, TODAY);
+  assert.equal(good.parts.gallery, 10);
+  assert.match(good.why, /photo check: Plenty of recent jobs\./);
+});
+
+test('the hand-off into JUSTNOW: a setup command for trades JUSTNOW has a niche for', () => {
+  assert.equal(setupCommand({ place_id: 'ChIJ1', trade: 'pressure-washing', url: 'https://www.acme.com/home?x=1' }),
+    'node widget/setup.mjs --place ChIJ1 --url https://www.acme.com --niche pressure-washing');
+  assert.match(setupCommand({ place_id: 'ChIJ2', trade: 'roofing', url: 'https://r.com/' }), /no JUSTNOW niche for "roofing"/);
+});
