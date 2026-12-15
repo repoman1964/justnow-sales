@@ -29,7 +29,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { AREA_FACTS, WORK, cliArgs, loadEnv, readJson, writeJson } from '../lib.mjs';
 import { adsFor, reviewsFor } from './dfs.mjs';
-import { FRANCHISES, JUSTNOW_NICHES, NOT_OWN_SITE } from './signals.mjs';
+import { FRANCHISES, JUSTNOW_NICHES, NOT_OWN_SITE, TRADE_FIT } from './signals.mjs';
 import { photoDates } from './photos.mjs';
 import { analyzeGallery, analyzeSite, fetchSite } from './site.mjs';
 import { checkPhotos } from './vision.mjs';
@@ -63,6 +63,13 @@ export function cheapRuleOut(c, sharedDomains = {}) {
   if ((c.votes ?? 0) < MIN_REVIEWS) return `only ${c.votes ?? 0} Google reviews`;
   if (c.rating != null && c.rating < MIN_RATING) return `rating ${c.rating} (under ${MIN_RATING})`;
   if (isFranchise(c.name)) return 'franchise';
+  const fit = TRADE_FIT[c.trade];
+  if (fit) {
+    const cats = c.categories?.length ? c.categories : [c.category].filter(Boolean);
+    if (!fit.keep.test(c.name ?? '') && !cats.some((x) => fit.keep.test(x))) {
+      return cats.length && cats.every((x) => fit.lawnOnly.test(x.trim())) ? 'lawn care only' : `not ${c.trade} (${cats.join(', ') || 'no category'})`;
+    }
+  }
   if ((sharedDomains[domain] ?? 0) >= 3) return `chain (${sharedDomains[domain]} listings share ${domain})`;
   try {
     const path = new URL(c.url).pathname.replace(/\/+$/, '');

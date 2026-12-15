@@ -18,8 +18,10 @@ node src/score.mjs --limit 100 [--exclude sent.csv]        # -> work/<trade>-<da
 For a first try, keep it small: `--cities Decatur` on `pull`, then `--limit 20` on `score`.
 
 ### `pull` flags
-- `--trade`: one of the trades in `src/signals.mjs` (pressure-washing, painting, cabinet-refinishing, roofing, fencing, landscaping, concrete, remodeling), or any name together with `--keyword "<maps search>"`.
+- `--trade`: one of the trades in `src/signals.mjs` (pressure-washing, painting, cabinet-refinishing, roofing, fencing, landscaping, hardscaping, concrete, remodeling), or any name together with `--keyword "<maps search>"`.
 - `--cities Atlanta,Decatur`: search only these cities (default: all 39 in `data/atlanta-areas.json`).
+
+Hardscaping (patios, pavers, retaining walls, walkways, fire pits, outdoor kitchens) runs five Maps searches per city and keeps only listings whose name or Google categories show stone, paver or wall work; lawn-care-only outfits are ruled out (`TRADE_FIT` in `src/signals.mjs`).
 
 ### `score` flags
 - `--exclude <file>`: skip any place_id or domain in that file (for example, a CSV of previews already sent).

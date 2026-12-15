@@ -12,6 +12,7 @@ export const TRADES = {
   roofing: ['roofing contractor'],
   fencing: ['fence contractor'],
   landscaping: ['landscaping'],
+  hardscaping: ['hardscape contractor', 'patio builder', 'paver installation', 'retaining wall contractor', 'outdoor kitchen builder'],
   concrete: ['concrete contractor'],
   remodeling: ['kitchen remodeling'],
 };
@@ -67,6 +68,17 @@ export const BUILDERS = [
   { name: 'Showit', re: /showit\.(co|site)|showitcdn/i, customCode: 'yes' },
   { name: 'Google Sites', re: /sites\.google\.com/i, customCode: 'no' },
 ];
+
+/**
+ * Trade fit: a listing must match `keep` (name or any Google category) and must not be only `drop`. Hardscaping keeps patio,
+ * paver, wall and stone builders and drops lawn-care-only outfits (Jose 2026-12-14).
+ */
+export const TRADE_FIT = {
+  hardscaping: {
+    keep: /hardscap|patio|paver|retaining wall|masonry|stone|outdoor (kitchen|living)|fire ?pit|landscape (design|architect|construction)|concrete|brick/i,
+    lawnOnly: /^(lawn care service|lawn mower|gardener|tree service|weed control|lawn sprinkler|irrigation|snow removal|leaf|landscaper)$/i,
+  },
+};
 
 /** Hosts that are not the business's own website. */
 export const NOT_OWN_SITE = /(^|\.)(facebook|instagram|yelp|nextdoor|angi|homeadvisor|thumbtack|houzz|bbb|linktr|business\.site|google|sites\.google|square\.site|wixsite|godaddysites|jobber|housecallpro|yellowpages|porch|linkedin|tiktok)\./i;

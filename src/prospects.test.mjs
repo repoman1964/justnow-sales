@@ -185,3 +185,11 @@ test('the hand-off into JUSTNOW: a setup command for trades JUSTNOW has a niche 
     'node widget/setup.mjs --place ChIJ1 --url https://www.acme.com --niche pressure-washing');
   assert.match(setupCommand({ place_id: 'ChIJ2', trade: 'roofing', url: 'https://r.com/' }), /no JUSTNOW niche for "roofing"/);
 });
+
+test('hardscaping: patio and wall builders stay, lawn-care-only listings go', () => {
+  const base = { url: 'https://h.com/', votes: 40, rating: 4.8, trade: 'hardscaping' };
+  assert.equal(cheapRuleOut({ ...base, name: 'Peach State Outdoor Living', categories: ['Landscaper', 'Patio enclosure supplier'] }), null);
+  assert.equal(cheapRuleOut({ ...base, name: 'Smith Pavers', categories: ['Landscaper'] }), null);
+  assert.equal(cheapRuleOut({ ...base, name: 'Green Blade Services', categories: ['Lawn care service', 'Landscaper'] }), 'lawn care only');
+  assert.match(cheapRuleOut({ ...base, name: 'ABC Plumbing', categories: ['Plumber'] }), /not hardscaping/);
+});
