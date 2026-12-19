@@ -11,7 +11,7 @@ Nothing here writes to the product: no customer record, no upload. The product r
 
 ```
 npm install
-cp .env.example .env        # DataForSEO login; ANTHROPIC_API_KEY or `ant auth login` for the photo check
+cp .env.example .env        # DataForSEO login; ANTHROPIC_API_KEY or `ant auth login` for the photo check; TREG_TOKEN for Facebook ads
 npm test                    # no network
 
 npx playwright-core install chromium   # once, for the preview (or set PLAYWRIGHT_CHROMIUM)
@@ -37,7 +37,7 @@ Hardscaping (patios, pavers, retaining walls, walkways, fire pits, outdoor kitch
 ### `score` flags
 - `--exclude <file>`: skip any place_id or domain in that file (for example, a CSV of previews already sent).
 - `--limit N`: score only the N busiest businesses.
-- `--no-reviews`, `--no-ads`: skip those lookups.
+- `--no-reviews`, `--no-ads`, `--no-meta`: skip those lookups.
 - `--no-wayback`: skip the Wayback Machine photo dates, which are the slowest step.
 - `--vision N`: Claude checks the gallery photos of the top N (default 20, `0` turns it off).
 
@@ -77,8 +77,10 @@ A photo with no date counts as unknown, not stale.
 - If it says the photos look like stock, the gallery gets 10 more points.
 - If it says the gallery already shows recent real work, the gallery is capped at 10 points.
 
+**Facebook and Instagram ads** (`prospect/treg.mjs`): Meta's own API doesn't cover US commercial ads, so when `TREG_TOKEN` is set, `score` counts each business's active ads through [treg](https://treg.to)'s Ad Library tool (`treg.meta-ads.library.advertiser`, by website domain) into the `meta_ads_active` column. It's shown, not scored. Without a token it's skipped.
+
 **Checked by hand while you build the preview:**
-- Meta ads (Meta's API doesn't cover US commercial ads).
+- Meta ads, when `meta_ads_active` is empty (the `meta_ads_check` link).
 - A reverse image search, using the Google Lens link in each row.
 
 ## Cost and time
@@ -86,6 +88,7 @@ A photo with no date counts as unknown, not stale.
 These are estimates and haven't been measured yet. For every 100 businesses that pass the free checks:
 - DataForSEO costs about $0.35 (reviews and Google ads), plus about $0.002 per city for the Maps pull.
 - The Claude check on the top 20 costs about $0.40.
+- treg's Facebook ads count costs about $0.12 ($0.0012 a business).
 - A full run takes about 15 to 20 minutes, mostly waiting on Google reviews and the Wayback Machine.
 
 Lookups are cached in `work/cache/` for 14 days, so a rerun after a tweak is free.
@@ -113,6 +116,7 @@ Which trades can get a preview: a trade needs a folder in `niches/` with `starte
 | `prospect/site.mjs` | Reads a homepage and a gallery page |
 | `prospect/photos.mjs` | Photo dates: WordPress path, camera date, Wayback first capture |
 | `prospect/vision.mjs` | Claude's photo check |
+| `prospect/treg.mjs` | Active Facebook/Instagram ads through treg |
 | `prospect/dfs.mjs` | DataForSEO calls (Maps, reviews, Google ads) |
 | `prospect/signals.mjs` | The lists: trades, franchises, competitor tools, builders, field software, JUSTNOW niches |
 | `data/atlanta-areas.json` | Metro Atlanta cities and neighborhoods (copied from the widget repo) |
