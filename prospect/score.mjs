@@ -1,19 +1,17 @@
 // The JUSTNOW prospecting tool, step 2: rule out the wrong businesses, enrich the rest (homepage, gallery page, newest Google reviews,
 // Google ads) and score them out of 100, so each morning's ~16 previews go to the best fits. We want a business that is
-// clearly busy and spending, whose website does not show its recent, local work. Weights set by Jose 2026-12-14; gallery
-// cut back and Google photos dropped 2026-12-19 (we can't judge a gallery's age well, and treg's Maps rows have no photo count).
+// clearly busy and spending, whose website does not show its recent, local work. Weights set by Jose 2026-12-19: ad spend
+// matters most, and an unclear gallery never holds back a business that is spending on ads.
 //
 // Pass/fail (no score): own website, 15+ Google reviews, rating 4.3+, review velocity (2+ reviews in the last 60 days),
 // not a franchise or chain location, no tool already showing jobs (Nearby Now etc.), not built on Jobber, Housecall Pro or
 // another builder that blocks custom code, site loads without a bot check.
-// Points (100): Google ads in the last 90 days 40 · gallery 35 (age 15: dated over 90 days 15, undated 8 unless Claude
-// says the photos look old (15) or recent (0), dated in the last 90 days 0; stock photos 10; no towns named 10; no gallery
-// at all 20; gallery not read 12; Claude says it already shows recent real work: capped at 5) · site and reach 25 (modern
-// site 10, stale © 7, Facebook/Instagram 8). +5 bonus for a Jobber/Housecall-style booking embed on a site they own
-// ("pays for software"). Tier A >= 70, B >= 50, else C, so ads and site alone (65) top out at B.
+// Points (100): ad spend 50 (Google ads in the last 90 days 30, active Facebook/Instagram ads 20) · gallery 25 (no gallery
+// 25; a weak, stale, stock, non-local, undated or unread gallery 15; one that clearly shows recent real work 0) · other
+// good signs 25 (Jobber/Housecall-style booking embed on a site they own 12, Facebook/Instagram links 8, 5+ Google
+// reviews in the last 60 days 5). Site age and design are not scored. Tier A >= 60, B >= 40, else C.
 // Meta ads: Meta's own API has no US commercial ads, so each business's active Facebook/Instagram ads are counted through
-// treg's Ad Library tool (treg.mjs, about $0.0012 each) into meta_ads_active. It is shown, not scored. Each row also
-// carries an Ad Library link to check by hand.
+// treg's Ad Library tool (treg.mjs, about $0.0012 each) into meta_ads_active. Each row also carries an Ad Library link.
 // Every paid lookup (reviews, Google ads, Meta ads) goes through treg (treg.mjs) and needs TREG_TOKEN in .env.
 //
 // Gallery freshness comes from dates written on the gallery page and the photos' own dates (photos.mjs: WordPress upload
@@ -46,6 +44,8 @@ export const MIN_REVIEWS = 15;
 export const MIN_RATING = 4.3;
 /** Review velocity is pass/fail: at least this many Google reviews in the last 60 days. */
 export const MIN_REVIEWS_60D = 2;
+/** Google reviews in the last 60 days that count as strong recent reviews (+5). */
+export const STRONG_REVIEWS_60D = 5;
 
 /** "www.Acme.com" -> "acme.com"; null when the listing has no site or it is not the business's own (Facebook, Yelp...). */
 export function ownDomain(c) {
@@ -101,7 +101,8 @@ export function reviewStats(items, today = new Date()) {
 /**
  * Score one enriched prospect. `site` from analyzeSite, `rev` from reviewStats (null when not fetched), `ads` from adsFor
  * (null when not fetched), `gallery` from analyzeGallery on the gallery page plus `photoNewest`/`photoSource` from photos.mjs
- * (null when there is none or it did not load), `vision` from vision.mjs checkPhotos (null when not run).
+ * (null when there is none or it did not load), `vision` from vision.mjs checkPhotos (null when not run). `c.meta` is
+ * metaAdsFor's answer (null or absent when not fetched).
  * Returns { ruledOut } or { score, tier, parts, why }.
  */
 export function scoreProspect(c, site, rev, ads, gallery = null, vision = null, today = new Date()) {
@@ -111,50 +112,50 @@ export function scoreProspect(c, site, rev, ads, gallery = null, vision = null, 
   const parts = {};
   const why = [];
 
-  // The gallery (35): the bigger the gap between their work and their site, the higher. Its age carries little weight
-  // (15), because a gallery's dates are often missing or wrong.
+  // Ad spend (50): Google ads in the last 90 days 30, active Facebook/Instagram ads 20 (c.meta from metaAdsFor).
+  parts.googleAds = ads?.count > 0 ? 30 : 0;
+  parts.metaAds = c.meta?.count > 0 ? 20 : 0;
+  if (parts.googleAds) why.push('running Google ads');
+  else if (!ads) why.push('Google ads not checked');
+  if (parts.metaAds) why.push('running Facebook/Instagram ads');
+  else if (!c.meta) why.push('Facebook ads not checked');
+
+  // The gallery (25): only adds. 0 only when it clearly shows recent, local, real work.
   if (!site.gallery) {
-    parts.gallery = 20;
+    parts.gallery = 25;
     why.push(site.stockPhotos ? 'no gallery, stock photos' : 'no gallery');
   } else if (!gallery) {
-    parts.gallery = 12;
+    parts.gallery = 15;
     why.push('has a gallery (not read: check it)');
   } else {
     // Freshness: the newest of a date written on the page and the photos' own dates (upload path, camera, first archived).
     const fresh = newer(gallery.newestDate, gallery.photoNewest);
-    const stale = !fresh || today.getTime() - Date.parse(fresh) > 90 * DAY;
-    // Undated: half, then Claude's look at the photos moves it (old 15, recent real work 0).
-    const age = fresh ? (stale ? 15 : 0) : vision?.showsRecentRealWork ? 0 : vision?.looksOld ? 15 : 8;
+    const stale = fresh && today.getTime() - Date.parse(fresh) > 90 * DAY;
     const stock = gallery.stockPhotos > 0 || vision?.looksStock;
-    parts.gallery = age + (stock ? 10 : 0) + (gallery.localMentions ? 0 : 10);
-    if (vision?.showsRecentRealWork) parts.gallery = Math.min(parts.gallery, 5);
+    const recent = vision?.showsRecentRealWork || (fresh && !stale && !stock && gallery.localMentions > 0 && !vision?.looksOld);
+    parts.gallery = recent ? 0 : 15;
     const bits = [];
-    if (stale) bits.push(fresh ? `newest ${fresh.slice(0, 7)}${gallery.photoNewest === fresh && gallery.photoSource ? ` (${gallery.photoSource} date)` : ''}` : 'no dates found');
+    if (stale) bits.push(`newest ${fresh.slice(0, 7)}${gallery.photoNewest === fresh && gallery.photoSource ? ` (${gallery.photoSource} date)` : ''}`);
+    if (!fresh) bits.push('no dates found');
     if (stock) bits.push('stock photos');
     if (!gallery.localMentions) bits.push('no towns named');
-    why.push(bits.length ? `gallery: ${bits.join(', ')}` : 'gallery is fresh and local');
+    why.push(recent ? 'gallery shows recent real work' : `gallery: ${bits.join(', ') || 'weak'}`);
   }
   if (vision) why.push(`photo check: ${vision.note}`);
 
-  // Spending (40): Google ads in the last 90 days.
-  parts.ads = ads?.count > 0 ? 40 : 0;
-  if (parts.ads) why.push('running Google ads');
-  else if (!ads) why.push('ads not checked');
-
-  // Site and reach (25).
-  const modern = site.https && site.mobile;
-  parts.site = (modern ? 10 : 0) + (site.copyrightStale ? 7 : 0) + (site.facebook || site.instagram ? 8 : 0);
-  why.push(`${modern ? 'modern' : 'dated'} ${site.builder === 'Custom/unknown' ? '' : `${site.builder} `}site${site.copyrightStale ? `, © ${site.copyrightYear}` : ''}`);
-
+  // Other good signs (25): pays for software (a booking embed on a site they own; Jobber/Housecall-built sites were ruled
+  // out above) 12, social links 8, strong recent reviews 5.
+  parts.software = site.fieldSoftware.length ? 12 : 0;
+  if (parts.software) why.push(`${site.fieldSoftware.join(', ')} booking embed`);
+  parts.social = site.facebook || site.instagram ? 8 : 0;
+  if (parts.social) why.push([site.facebook && 'Facebook', site.instagram && 'Instagram'].filter(Boolean).join(' and ') + ' linked');
+  parts.reviews = (rev?.last60 ?? 0) >= STRONG_REVIEWS_60D ? 5 : 0;
   if (rev) why.push(`${rev.last60} reviews in 60 days`);
   else why.push('reviews not checked');
-  // Pays for software (+5): a booking embed on a site they own. Sites built on Jobber/Housecall were ruled out above.
-  parts.bonus = site.fieldSoftware.length ? 5 : 0;
-  if (parts.bonus) why.push(`${site.fieldSoftware.join(', ')} booking embed`);
   if (site.customCode === 'check') why.push(`check ${site.builder} plan allows custom code`);
 
   const score = Math.min(100, Object.values(parts).reduce((x, y) => x + y, 0));
-  return { score, tier: score >= 70 ? 'A' : score >= 50 ? 'B' : 'C', parts, why: why.join('; ') };
+  return { score, tier: score >= 60 ? 'A' : score >= 40 ? 'B' : 'C', parts, why: why.join('; ') };
 }
 
 const newer = (a, b) => (!a ? b ?? null : !b ? a : a > b ? a : b);
@@ -328,7 +329,7 @@ async function main() {
     });
   }
 
-  // Meta ads (treg): shown in the CSV, not scored.
+  // Meta ads (treg): 20 points when any are active.
   if (!args.has('--no-meta')) {
     await pool(open, 3, async (p) => {
       const d = ownDomain(p);

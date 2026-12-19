@@ -52,16 +52,16 @@ Hardscaping (patios, pavers, retaining walls, walkways, fire pits, outdoor kitch
 - Its site isn't built on Jobber, Housecall Pro or another builder that blocks custom code.
 - Its site loads without a bot check.
 
-**Points (100):**
-- **Google ads in the last 90 days: 40.**
-- **Gallery: 35.** A gallery's age gets little weight, because we can't judge it well.
-  - Age, up to 15: dated more than 90 days ago 15, dated in the last 90 days 0. A gallery with no dates gets 8, and Claude's photo check moves that to 15 if the photos look old or to 0 if they show recent real work.
-  - It gets 10 more for stock photos, and 10 more if it names no local towns.
-  - No gallery at all gets 20. A gallery the tool couldn't read gets 12.
-- **Site and reach: 25.** A modern site gets 10, an old copyright year 7, and Facebook or Instagram links 8.
-- **Bonus: 5** for a Jobber or Housecall booking button on a site they own ("pays for software").
+**Points (100):** ad spend matters most, and an unclear gallery never holds back a business that's spending on ads.
+- **Ad spend: 50.** Google ads in the last 90 days get 30, and active Facebook or Instagram ads get 20.
+- **Gallery: 25.** It only adds points.
+  - No gallery at all gets 25.
+  - A weak, stale, stock, undated or unread gallery, or one that names no local towns, gets 15.
+  - A gallery that clearly shows recent real work gets 0: dated in the last 90 days, local and not stock, or Claude's photo check says so.
+- **Other good signs: 25.** A Jobber or Housecall booking button on a site they own gets 12, Facebook or Instagram links 8, and 5 or more Google reviews in the last 60 days 5.
+- Site age and design aren't scored.
 
-**Tiers:** A is 70 or more, B is 50 or more, and everything else is C. Ads and site alone top out at 65, so tier A also needs some gallery points.
+**Tiers:** A is 60 or more, B is 40 or more, and everything else is C. A business running Google and Facebook ads (50) reaches A with any gallery that isn't clearly current, a booking button, or social links plus strong reviews.
 
 **How the gallery's freshness is judged.** The tool takes the newest of these dates:
 - Dates written on the gallery page.
@@ -73,13 +73,12 @@ Hardscaping (patios, pavers, retaining walls, walkways, fire pits, outdoor kitch
 A photo with no date counts as unknown, not stale.
 
 **Claude photo check** (`prospect/vision.mjs`, Sonnet 5.5): Claude looks at up to 6 photos from each top prospect's gallery.
-- If it says the photos look like stock, the gallery gets 10 more points.
-- For a gallery with no dates, it sets the age points: 15 if the photos look old, 0 if they show recent real work.
-- If it says the gallery already shows recent real work, the gallery is capped at 5 points.
+- If it says the gallery already shows recent real work, the gallery gets 0.
+- If it says the photos look old or stock, a recently dated gallery still gets 15.
 
 **Data provider:** every paid lookup goes through [treg](https://treg.to) (`prospect/treg.mjs`), on one prepaid balance and one `TREG_TOKEN`. Maps listings, the preview's place lookup and Google reviews come from Litescrape, Google ads from ScrapeCreators (Ads Transparency Center), Facebook/Instagram ads from treg's routed Ad Library tool. Litescrape's Maps rows have no Google photo count, so photos aren't scored.
 
-**Facebook and Instagram ads:** Meta's own API doesn't cover US commercial ads, so `score` counts each business's active ads through treg's Ad Library tool (`treg.meta-ads.library.advertiser`, by website domain) into the `meta_ads_active` column. It's shown, not scored.
+**Facebook and Instagram ads:** Meta's own API doesn't cover US commercial ads, so `score` counts each business's active ads through treg's Ad Library tool (`treg.meta-ads.library.advertiser`, by website domain) into the `meta_ads_active` column. Any active ads are worth 20 points.
 
 **Checked by hand while you build the preview:**
 - Meta ads, when `meta_ads_active` is empty (the `meta_ads_check` link).
