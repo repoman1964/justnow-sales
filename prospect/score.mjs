@@ -9,7 +9,9 @@
 // gallery 0) · Google ads in the last 90 days 30 · site and reach 20 (modern site 8, stale © 4, Facebook/Instagram 4,
 // 20+ Google photos 4). +5 bonus for a Jobber/Housecall-style booking embed on a
 // site they own ("pays for software"). Tier A >= 70, B >= 50, else C.
-// Meta ads have no API for US commercial ads: each row carries an Ad Library link to check by hand while building the preview.
+// Meta ads: Meta's own API has no US commercial ads, so with TREG_TOKEN set each business's active Facebook/Instagram ads
+// are counted through treg (treg.mjs, about $0.0012 each) into meta_ads_active. It is shown, not scored. Each row also
+// carries an Ad Library link to check by hand.
 //
 // Gallery freshness comes from dates written on the gallery page and the photos' own dates (photos.mjs: WordPress upload
 // paths, camera dates, Wayback first capture), then Claude looks at the top prospects' photos (vision.mjs). Each row also
@@ -20,7 +22,8 @@
 // DataForSEO plus about $0.40 Claude (top 20), and 15 to 20 minutes, mostly waiting on reviews and the Wayback Machine.
 //
 // Usage: node prospect/score.mjs [--in work/pressure-washing-2026-12-14] [--limit 200] [--exclude sent.csv]
-//          [--no-reviews] [--no-ads] [--no-wayback] [--vision 20]
+//          [--no-reviews] [--no-ads] [--no-meta] [--no-wayback] [--vision 20]
+//   --no-meta     skip the treg Meta ads count (it also skips itself when TREG_TOKEN is not set)
 //   --no-wayback  skip Wayback Machine photo dates (the slowest step, about 1 s a photo)
 //   --vision N    Claude checks the gallery photos of the top N (default 20, 0 = off; about $0.02 each)
 //   --exclude  a file with place_ids or domains already contacted (any text: CSV, one per line); those are skipped
@@ -29,6 +32,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { AREA_FACTS, NICHES, WORK, cliArgs, loadEnv, readJson, writeJson } from '../lib.mjs';
 import { adsFor, reviewsFor } from './dfs.mjs';
+import { hasTreg, metaAdsFor } from './treg.mjs';
 import { FRANCHISES, NOT_OWN_SITE, TRADE_FIT } from './signals.mjs';
 import { photoDates } from './photos.mjs';
 import { analyzeGallery, analyzeSite, fetchSite } from './site.mjs';
@@ -164,7 +168,7 @@ export function ruleOutAfterLookup(site, rev) {
 // ---- output -------------------------------------------------------------------------------------------------------------
 
 export const COLUMNS = ['tier', 'score', 'name', 'trade', 'city', 'why', 'website', 'phone', 'rating', 'reviews', 'reviews_60d',
-  'google_ads_90d', 'builder', 'copyright', 'gallery', 'gallery_newest', 'photo_check', 'gallery_url', 'reverse_search', 'maps', 'google_ads_check', 'meta_ads_check', 'place_id', 'preview', 'ruled_out'];
+  'google_ads_90d', 'meta_ads_active', 'builder', 'copyright', 'gallery', 'gallery_newest', 'photo_check', 'gallery_url', 'reverse_search', 'maps', 'google_ads_check', 'meta_ads_check', 'place_id', 'preview', 'ruled_out'];
 
 /**
  * The next step for a tier A/B prospect: the preview command, when niches/{trade} has its example photos (the mockup
@@ -184,7 +188,7 @@ export function row(p) {
   return {
     tier: p.result.tier ?? '', score: p.result.score ?? '', name: p.name, trade: p.trade, city: p.city ?? '', why: p.result.why ?? '',
     website: p.url ?? (d ? `https://${d}` : ''), phone: p.phone ?? '', rating: p.rating ?? '', reviews: p.votes ?? '',
-    reviews_60d: p.rev?.last60 ?? '', google_ads_90d: p.ads ? p.ads.count : '', builder: p.site?.builder ?? '',
+    reviews_60d: p.rev?.last60 ?? '', google_ads_90d: p.ads ? p.ads.count : '', meta_ads_active: p.meta ? p.meta.count : '', builder: p.site?.builder ?? '',
     copyright: p.site?.copyrightYear ?? '', gallery: p.site ? (p.site.gallery ? 'yes' : 'no') : '',
     gallery_newest: [p.gallery?.newestDate, p.gallery?.photoNewest].filter(Boolean).sort().at(-1) ?? '',
     photo_check: p.vision ? p.vision.note : '', gallery_url: p.site?.galleryUrl ?? '',
@@ -316,6 +320,18 @@ async function main() {
     });
   }
 
+  // Meta ads (treg): shown in the CSV, not scored.
+  if (!args.has('--no-meta') && hasTreg()) {
+    await pool(open, 3, async (p) => {
+      const d = ownDomain(p);
+      let m = cached('meta-ads', d);
+      if (m === undefined) {
+        try { m = await metaAdsFor(d); cost += m.cost; save('meta-ads', d, m); } catch (e) { console.log(`  Meta ads for ${d}: ${e.message}`); m = null; }
+      }
+      p.meta = m;
+    });
+  } else if (!args.has('--no-meta')) console.log('  Meta ads skipped: TREG_TOKEN not set (.env)');
+
   const score = (p) => { p.result = scoreProspect(p, p.site, p.rev ?? null, p.ads ?? null, p.gallery ?? null, p.vision ?? null, today); };
   enrich.forEach(score);
 
@@ -339,7 +355,7 @@ async function main() {
 
   const tiers = { A: 0, B: 0, C: 0 };
   for (const p of prospects) if (p.result.tier) tiers[p.result.tier]++;
-  console.log(`\nTier A ${tiers.A} · B ${tiers.B} · C ${tiers.C} · ruled out ${prospects.length - tiers.A - tiers.B - tiers.C}  (DataForSEO + Claude cost $${cost.toFixed(3)})`);
+  console.log(`\nTier A ${tiers.A} · B ${tiers.B} · C ${tiers.C} · ruled out ${prospects.length - tiers.A - tiers.B - tiers.C}  (DataForSEO + treg + Claude cost $${cost.toFixed(3)})`);
   for (const p of prospects.filter((x) => x.result.tier).sort((a, b) => b.result.score - a.result.score).slice(0, 16)) {
     console.log(`  ${p.result.tier} ${String(p.result.score).padStart(3)}  ${p.name} (${p.city}): ${p.result.why}`);
   }
