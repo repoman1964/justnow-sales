@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { analyzeGallery, analyzeSite, copyrightYear, newestDate } from './site.mjs';
-import { cheapRuleOut, isFranchise, ownDomain, reviewStats, scoreProspect, setupCommand, toCsv } from './score.mjs';
+import { cheapRuleOut, isFranchise, ownDomain, reviewStats, scoreProspect, previewCommand, toCsv } from './score.mjs';
 import { merge } from './pull.mjs';
 import { exifDate, galleryImages, photoDates, wpUploadDate } from './photos.mjs';
 
@@ -180,10 +180,10 @@ test('photo dates and the Claude photo check feed the gallery score', () => {
   assert.match(good.why, /photo check: Plenty of recent jobs\./);
 });
 
-test('the hand-off into JUSTNOW: a setup command for trades JUSTNOW has a niche for', () => {
-  assert.equal(setupCommand({ place_id: 'ChIJ1', trade: 'pressure-washing', url: 'https://www.acme.com/home?x=1' }),
-    'node widget/setup.mjs --place ChIJ1 --url https://www.acme.com --niche pressure-washing');
-  assert.match(setupCommand({ place_id: 'ChIJ2', trade: 'roofing', url: 'https://r.com/' }), /no JUSTNOW niche for "roofing"/);
+test('next step: the preview command where the niche has example photos, else what is missing', () => {
+  assert.equal(previewCommand({ place_id: 'ChIJ1', trade: 'pressure-washing' }), 'node preview/prepare.mjs --place ChIJ1');
+  assert.match(previewCommand({ place_id: 'ChIJ2', trade: 'hardscaping' }), /needs example photos/);
+  assert.match(previewCommand({ place_id: 'ChIJ3', trade: 'roofing' }), /no preview niche for "roofing"/);
 });
 
 test('hardscaping: patio and wall builders stay, lawn-care-only listings go', () => {

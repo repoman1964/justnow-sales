@@ -19,7 +19,7 @@
 // work/cache/, so a rerun after a tweak costs nothing. Per 100 businesses that pass the free checks: about $0.35
 // DataForSEO plus about $0.40 Claude (top 20), and 15 to 20 minutes, mostly waiting on reviews and the Wayback Machine.
 //
-// Usage: node src/score.mjs [--in work/pressure-washing-2026-12-14] [--limit 200] [--exclude sent.csv]
+// Usage: node prospect/score.mjs [--in work/pressure-washing-2026-12-14] [--limit 200] [--exclude sent.csv]
 //          [--no-reviews] [--no-ads] [--no-wayback] [--vision 20]
 //   --no-wayback  skip Wayback Machine photo dates (the slowest step, about 1 s a photo)
 //   --vision N    Claude checks the gallery photos of the top N (default 20, 0 = off; about $0.02 each)
@@ -27,9 +27,9 @@
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { AREA_FACTS, WORK, cliArgs, loadEnv, readJson, writeJson } from '../lib.mjs';
+import { AREA_FACTS, NICHES, WORK, cliArgs, loadEnv, readJson, writeJson } from '../lib.mjs';
 import { adsFor, reviewsFor } from './dfs.mjs';
-import { FRANCHISES, JUSTNOW_NICHES, NOT_OWN_SITE, TRADE_FIT } from './signals.mjs';
+import { FRANCHISES, NOT_OWN_SITE, TRADE_FIT } from './signals.mjs';
 import { photoDates } from './photos.mjs';
 import { analyzeGallery, analyzeSite, fetchSite } from './site.mjs';
 import { checkPhotos } from './vision.mjs';
@@ -164,18 +164,17 @@ export function ruleOutAfterLookup(site, rev) {
 // ---- output -------------------------------------------------------------------------------------------------------------
 
 export const COLUMNS = ['tier', 'score', 'name', 'trade', 'city', 'why', 'website', 'phone', 'rating', 'reviews', 'reviews_60d',
-  'google_ads_90d', 'builder', 'copyright', 'gallery', 'gallery_newest', 'photo_check', 'gallery_url', 'reverse_search', 'maps', 'google_ads_check', 'meta_ads_check', 'place_id', 'justnow_setup', 'ruled_out'];
+  'google_ads_90d', 'builder', 'copyright', 'gallery', 'gallery_newest', 'photo_check', 'gallery_url', 'reverse_search', 'maps', 'google_ads_check', 'meta_ads_check', 'place_id', 'preview', 'ruled_out'];
 
 /**
- * The hand-off into the justnow-widget repo: the command that starts a prospect's preview (setup -> brand -> publish ->
- * mockup). Blank text when JUSTNOW has no niche for the trade yet.
+ * The next step for a tier A/B prospect: the preview command, when niches/{trade} has its example photos (the mockup
+ * refuses a niche without them); otherwise what is missing.
  */
-export function setupCommand(p) {
-  if (!JUSTNOW_NICHES.includes(p.trade)) return `no JUSTNOW niche for "${p.trade}" yet`;
-  const d = ownDomain(p);
-  let site = d ? `https://${d}` : '';
-  try { site = new URL(p.url).origin; } catch { /* keep the domain */ }
-  return `node widget/setup.mjs --place ${p.place_id} --url ${site} --niche ${p.trade}`;
+export function previewCommand(p, niches = NICHES) {
+  const n = niches[p.trade];
+  if (!n) return `no preview niche for "${p.trade}" yet`;
+  if (!existsSync(n.example)) return `niches/${p.trade} needs example photos first`;
+  return `node preview/prepare.mjs --place ${p.place_id}`;
 }
 
 /** One CSV row's values for a scored prospect. */
@@ -194,7 +193,7 @@ export function row(p) {
     maps: `https://www.google.com/maps/place/?q=place_id:${p.place_id}`,
     google_ads_check: d ? `https://adstransparency.google.com/?region=US&domain=${enc(d)}` : '',
     meta_ads_check: `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&search_type=keyword_unordered&q=${enc(p.name)}`,
-    place_id: p.place_id, justnow_setup: p.result.tier ? setupCommand(p) : '', ruled_out: p.result.ruledOut ?? '',
+    place_id: p.place_id, preview: p.result.tier ? previewCommand(p) : '', ruled_out: p.result.ruledOut ?? '',
   };
 }
 
@@ -229,7 +228,7 @@ async function main() {
   loadEnv();
   const args = cliArgs();
   const dir = args.val('--in') ?? latestRun();
-  if (!dir || !existsSync(join(dir, 'candidates.json'))) { console.error('No candidates.json: run src/pull.mjs first, or pass --in <folder>.'); process.exit(2); }
+  if (!dir || !existsSync(join(dir, 'candidates.json'))) { console.error('No candidates.json: run prospect/pull.mjs first, or pass --in <folder>.'); process.exit(2); }
   const today = new Date();
   const limit = Number(args.val('--limit') ?? Infinity);
   const exclude = args.val('--exclude') ? readFileSync(args.val('--exclude'), 'utf8').toLowerCase() : '';

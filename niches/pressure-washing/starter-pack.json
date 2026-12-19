@@ -1,0 +1,345 @@
+{
+  "_readme": "Pressure-washing starter pack: the floor every lead's content JSON is built from (6 services in 2 categories, process, FAQ, trust defaults, area-essay conditions). Homes and businesses both. Tokens: {brand} business name, {city} primary city (e.g. Atlanta), {state} (GA), {region} (e.g. Metro Atlanta), {hq} (e.g. Decatur, GA), {nearby1}/{nearby2} two other area cities. Personalize from the Maps listing: listing services and review details first, pack text as the fallback. A service the listing and reviews never mention is a candidate to drop or soften, not to claim. RULES: never invent prices, years in business, insurance/bonding/licensing, background checks, guarantees, warranties, eco claims, how long a clean lasts, job durations or staff counts unless the listing or reviews say so. Owner names only if reviews name them. Never promise that a stain will come out: stains lighten, and very old ones may not fully lift.",
+
+  "trade": "Pressure Washing",
+  "schema_types": ["LocalBusiness", "HomeAndConstructionBusiness"],
+  "price_range": "$$",
+  "owner_pronoun_line": "Replies from the owner's phone",
+
+  "trust_defaults": {
+    "trust_points": ["Locally owned in {hq}", "Free, no-pressure quotes", "Fast replies by call or text", "{rating}★ rating on Google"],
+    "trust_bar": ["Locally Owned & Operated", "Free Quotes, No Contracts", "Fast Replies by Call or Text", "{rating}★ on Google"],
+    "glance": ["Locally owned and operated", "Free quotes before any work starts", "Homes, storefronts and fleets", "Fast replies by call or text"],
+    "listing_attribute_upgrades": {
+      "is_owned_by_women": "Women-owned business",
+      "is_owned_by_veterans": "Veteran-owned business",
+      "is_black_owned": "Black-owned business",
+      "is_owned_by_latinx": "Latino-owned business",
+      "offers_online_estimates": "Online quotes available",
+      "has_onsite_services": "We come to you"
+    }
+  },
+
+  "categories": [
+    {
+      "slug": "home-exterior",
+      "name": "Home Exterior Washing",
+      "description": "House washing, deck and fence washing, and patio and paver cleaning for homes and townhomes across {region}.",
+      "image": { "src": "/images/categories/home-exterior.webp", "alt": "Freshly washed house siding and front walk in a {city}, {state} neighborhood" },
+      "hub": {
+        "meta": { "title": "Home Exterior Washing in {city}, {state} | {brand}", "description": "House washing, deck and fence washing, and patio and paver cleaning in {city}, {state}. {brand} gives free quotes. Call or text." },
+        "hero_sub": "{brand} washes the outside of {city} homes: siding, decks, fences, patios and pavers, with the method matched to each surface.",
+        "services_intro": "Pick the surface that's bothering you. Not sure what you need? Send a photo and we will tell you what we'd do.",
+        "why_points": ["Locally owned and operated", "Method matched to the surface", "We bring our own equipment", "Free quotes before any work starts", "Fast replies by call or text", "No long-term contracts"],
+        "band_label": "Ready when you are",
+        "band_heading": "Tell us about your home. We'll send a clear quote.",
+        "faq": {
+          "heading": "Home Exterior Washing Questions in {city}",
+          "intro": "Straight answers to what {city} homeowners ask before booking a pressure washer.",
+          "items": [
+            { "q": "What is the difference between soft washing and pressure washing?", "a": "Soft washing uses low pressure and a cleaning solution, which suits siding and other delicate surfaces. Higher pressure suits hard surfaces like concrete. We match the method to what is being washed." },
+            { "q": "Will pressure washing damage my siding, deck or paint?", "a": "It can if the pressure is wrong for the surface, which is why method matters. We choose pressure and technique for each surface and tell you up front if something looks too fragile to wash." },
+            { "q": "Do I need to be home during the wash?", "a": "Usually no. We need outdoor water access and clear access to the areas being washed, and we confirm both when we quote." },
+            { "q": "How do I get a quote?", "a": "Call, text or send the form with your address and a few photos of what you want washed. We confirm the scope and send a clear quote before any work starts." }
+          ]
+        }
+      },
+      "services": [
+        {
+          "slug": "house-washing",
+          "name": "House Washing",
+          "meta": { "title": "House Washing in {city}, {state} | {brand}", "description": "Soft-wash house washing in {city}, {state}: green algae, mildew and dirt off vinyl, brick and painted siding. Free quotes from {brand}." },
+          "summary": "Low-pressure soft washing that lifts algae, mildew and dirt off siding, trim and brick without blasting the surface.",
+          "hero_image": "/images/services/house-washing.webp",
+          "image": { "src": "/images/services/house-washing.webp", "alt": "Siding being soft washed on a house in {city}, {state}" },
+          "body": [
+            "Most {city} houses don't look dirty all at once. The green creeps up the shaded side, the bottom course of siding goes gray, and one spring you notice the whole front has a film on it. House washing resets that. {brand} washes siding, trim, soffits and other exterior surfaces so the house looks the way it did when the paint and siding were new.",
+            "Siding is not concrete, so we don't wash it like concrete. We use soft washing: low pressure with a cleaning solution that breaks down algae, mildew and grime so it rinses away instead of being blasted off. Vinyl, painted wood, fiber cement and brick all take a slightly different approach, and we choose the method after we see the house.",
+            "Before we wash, we walk the house with you, point out anything delicate like loose trim, old caulk or damaged siding, and tell you how we will handle it. Windows, plants and outdoor outlets get attention before water goes anywhere. Send photos of the house and we will quote the job before anyone shows up."
+          ],
+          "benefits": [
+            "Soft wash with a cleaning solution on siding, trim and soffits",
+            "Green algae, mildew and grime treated at the surface",
+            "Method chosen for vinyl, painted wood, fiber cement or brick",
+            "Windows, doors, plants and outlets protected before we start",
+            "Walkaround before we start and a final check when we finish",
+            "A clear quote before any work begins"
+          ],
+          "sidebar_heading": "Get the house looking like itself again.",
+          "faq": {
+            "heading": "House Washing FAQ",
+            "intro": "Common questions about house washing in {city}.",
+            "items": [
+              { "q": "Do you offer house washing near me in {city}?", "a": "Yes. {brand} washes homes across {city}, {nearby1} and {nearby2}. Call or text with your address and a photo or two for a quote." },
+              { "q": "Is soft washing safe for my siding?", "a": "Soft washing is designed for siding: low pressure with a cleaning solution. We still look at the condition of your siding first, and we will tell you if something is too damaged or fragile to wash." },
+              { "q": "Can you wash brick and stucco too?", "a": "Yes. Brick and stucco take a different approach than vinyl, and we choose the method for the surface. Tell us what your house is made of when you ask for a quote." },
+              { "q": "Will it get rid of the green on my north-facing side?", "a": "Algae and mildew on shaded siding are exactly what a soft wash is for. They can come back in shaded spots over time, and we can talk about how often to wash." },
+              { "q": "Do I need to move anything before you come?", "a": "Move small items off porches and away from the walls if you can. We protect plants and outlets and will tell you if anything else needs to be moved." },
+              { "q": "What do you need from me on wash day?", "a": "An outdoor water spigot we can use and clear access around the house. We confirm both when we quote." }
+            ]
+          }
+        },
+        {
+          "slug": "deck-fence-washing",
+          "name": "Deck & Fence Washing",
+          "meta": { "title": "Deck & Fence Washing in {city}, {state} | {brand}", "description": "Deck, railing and fence washing in {city}, {state}: gray weathering and mildew off wood and composite. {brand} gives free quotes." },
+          "summary": "Wood and composite decks, railings and fences washed with pressure set for the material, so grayed, mildewy boards look like boards again.",
+          "hero_image": "/images/services/deck-fence-washing.webp",
+          "image": { "src": "/images/services/deck-fence-washing.webp", "alt": "Wooden deck being washed in {city}, {state}" },
+          "body": [
+            "A deck or fence takes the weather all year. Rain, shade and sun turn new wood gray, mildew settles into the grain, and composite boards pick up a green film. In {city}, with its long humid stretches, that happens fast. {brand} washes decks, railings, steps and fences so the surface is clean and ready to be used, stained or sealed.",
+            "Wood is the easiest thing to ruin with a pressure washer. Too much pressure or the wrong nozzle gouges the surface and raises splinters, so we set pressure for the material and the age of the boards, and work with the grain. Composite and vinyl get a different approach again, and we confirm what you have before we start.",
+            "Cleaning is only the first step if you plan to stain or seal. We can tell you whether the wood needs time to dry before it takes a finish, and whether boards are too far gone for cleaning to fix. Send photos of the deck or fence and its condition, and we will quote the job."
+          ],
+          "benefits": [
+            "Wood and composite decking washed at pressure set for the material",
+            "Railings, balusters, posts and steps washed by hand where needed",
+            "Gray weathering and mildew treated before the rinse",
+            "Fences washed on both sides where we can reach",
+            "Debris cleared from between the boards",
+            "Surface left ready for stain or sealer if you want one"
+          ],
+          "sidebar_heading": "Bring the deck back to life.",
+          "faq": {
+            "heading": "Deck & Fence Washing FAQ",
+            "intro": "Common questions about washing decks and fences in {city}.",
+            "items": [
+              { "q": "Do you wash decks and fences near me in {city}?", "a": "Yes. {brand} washes decks and fences across {city}, {nearby1} and {nearby2}. Call or text with your address and photos for a quote." },
+              { "q": "Is pressure washing safe for a wood deck?", "a": "It is when pressure and technique match the wood. Too much pressure damages it, which is why we set pressure for the boards and tell you if they are too soft or damaged to wash." },
+              { "q": "Can you clean composite decking?", "a": "Yes. Composite takes different settings than wood. Tell us what brand or type you have if you know it." },
+              { "q": "Will washing remove the gray from old wood?", "a": "Washing removes surface mildew and weathered buildup, and most gray wood looks cleaner afterward. Very old or damaged boards may need refinishing that cleaning alone won't provide." },
+              { "q": "Should I stain or seal the deck after you wash it?", "a": "Often that is a good idea on wood, and we can tell you when it is dry enough to take a finish. Staining and sealing are separate work from washing." },
+              { "q": "Do you wash fences too?", "a": "Yes. Wood, vinyl and metal fences are all fine. Send photos and the approximate length for a quote." }
+            ]
+          }
+        },
+        {
+          "slug": "patio-paver-cleaning",
+          "name": "Patio & Paver Cleaning",
+          "meta": { "title": "Patio & Paver Cleaning in {city}, {state} | {brand}", "description": "Patio, paver, walkway and pool-deck cleaning in {city}, {state}: moss, algae and stains lifted. {brand} gives free quotes." },
+          "summary": "Patios, pavers, stone walkways and pool decks cleaned of moss, algae and ground-in dirt, with the joints cleaned too.",
+          "hero_image": "/images/services/patio-paver-cleaning.webp",
+          "image": { "src": "/images/services/patio-paver-cleaning.webp", "alt": "Brick paver patio cleaned in {city}, {state}" },
+          "body": [
+            "Pavers and stone look great the first year and then the outdoors moves in. Moss and algae settle into shaded patios, weeds grow out of the joints, and pool decks collect sunscreen, leaves and a gray film. {brand} cleans patios, pavers, stone walkways and pool decks around {city} so they look like a place you want to sit.",
+            "Paver surfaces are not flat concrete. The joints hold dirt, sand and seeds, and too much pressure blasts the jointing sand out and loosens the pavers. We set pressure for the stone or paver and clean the joints with care, and tell you if sand will need to be replaced afterward. Natural stone and some pool-deck coatings need an even gentler hand.",
+            "Cleaning lifts the dirt and the growth, and many owners follow it with new joint sand or a sealer to slow it down. We can tell you what we see and what is worth doing. Send photos of the space and the surface and we will quote the job."
+          ],
+          "benefits": [
+            "Pavers, flagstone and stone walkways washed at pressure set for the surface",
+            "Moss, algae and ground-in dirt lifted",
+            "Joints cleaned of dirt and loose growth",
+            "Pool decks and surrounds washed, with the approach set for the surface",
+            "Furniture, planters and edges handled with care",
+            "A note on joint sand or sealing if the surface needs it"
+          ],
+          "sidebar_heading": "Make the patio a place to sit again.",
+          "faq": {
+            "heading": "Patio & Paver Cleaning FAQ",
+            "intro": "Common questions about cleaning patios and pavers in {city}.",
+            "items": [
+              { "q": "Do you clean pavers and patios near me in {city}?", "a": "Yes. {brand} cleans pavers, patios and pool decks across {city}, {nearby1} and {nearby2}. Call or text with photos for a quote." },
+              { "q": "Will pressure washing damage my pavers?", "a": "Too much pressure can loosen pavers and blast out the joint sand. We set pressure for the surface and tell you if the joints need new sand afterward." },
+              { "q": "Can you remove moss and algae from a shaded patio?", "a": "Yes, that is a common job. In shade they can return over time, and we can tell you what helps." },
+              { "q": "Do you clean pool decks?", "a": "Yes. Tell us what the surface is and whether it has a coating, since some decks need a gentler approach." },
+              { "q": "Should I seal my pavers after cleaning?", "a": "Sealing can help the surface resist stains and growth. It is separate from cleaning, and we will tell you if it makes sense for yours." },
+              { "q": "Will weeds in the joints come out?", "a": "Washing clears loose growth and dirt from the joints. Persistent weeds may need joint sand or a treatment on top of cleaning." }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "concrete-commercial",
+      "name": "Concrete & Commercial Washing",
+      "description": "Driveway and concrete cleaning, storefront and parking-lot washing, and fleet and equipment washing across {region}.",
+      "image": { "src": "/images/categories/concrete-commercial.webp", "alt": "Freshly washed storefront sidewalk and parking lot in {city}, {state}" },
+      "hub": {
+        "meta": { "title": "Concrete & Commercial Washing in {city}, {state} | {brand}", "description": "Driveway and concrete cleaning, storefront and parking-lot washing, and fleet washing in {city}, {state}. Free quotes from {brand}." },
+        "hero_sub": "{brand} cleans the hard surfaces and work vehicles that take the abuse: driveways, sidewalks, parking lots, trucks and equipment.",
+        "services_intro": "Homes, shops and fleets all start the same way: tell us what needs washing and when it needs to be done.",
+        "why_points": ["Locally owned and operated", "Scheduled around your hours", "We bring our own equipment", "Free quotes before any work starts", "Fast replies by call or text", "No long-term contracts"],
+        "band_label": "On your schedule",
+        "band_heading": "Tell us what needs washing. We'll plan it around your hours.",
+        "faq": {
+          "heading": "Concrete & Commercial Washing Questions in {city}",
+          "intro": "What homeowners, shop owners and fleet managers ask us most.",
+          "items": [
+            { "q": "Can you wash a storefront or parking lot after hours?", "a": "Yes. Early mornings, evenings and weekends are common so customers and staff are not in the way. We agree on timing when we quote." },
+            { "q": "Can you remove oil stains from concrete?", "a": "In many cases we can lighten or lift them, especially fresh ones. Very old, deep stains may fade without fully disappearing, and we tell you what to expect before we start." },
+            { "q": "Do you wash company trucks and equipment?", "a": "Yes. We can wash vans, box trucks, trailers and work equipment at your yard or lot, on a one-time or recurring schedule." },
+            { "q": "How do you quote commercial jobs?", "a": "Send photos or a short description of the space or vehicles, the size and the timing. We confirm the scope and give you a clear quote before scheduling." }
+          ]
+        }
+      },
+      "services": [
+        {
+          "slug": "driveway-concrete-cleaning",
+          "name": "Driveway & Concrete Cleaning",
+          "meta": { "title": "Driveway Cleaning in {city}, {state} | {brand}", "description": "Driveway, sidewalk and concrete cleaning in {city}, {state}: oil, rust, dirt and algae lifted. {brand} gives free quotes." },
+          "summary": "Driveways, walkways, garage floors and slabs cleaned of oil, rust, tire marks, algae and years of dirt.",
+          "hero_image": "/images/services/driveway-concrete-cleaning.webp",
+          "image": { "src": "/images/services/driveway-concrete-cleaning.webp", "alt": "Concrete driveway being pressure washed in {city}, {state}" },
+          "body": [
+            "Concrete looks tough, but it takes a beating. Oil drips from the car, rust blooms from sprinklers and furniture, tire marks darken the apron, and in shade the whole slab turns green. {brand} cleans driveways, sidewalks, garage floors and slabs around {city} so the surface looks like clean concrete again.",
+            "Concrete can take real pressure, which is why we use a surface cleaner on large flat areas: it covers the ground evenly and avoids the striped look wands leave behind. Oil and rust stains get a pre-treatment first, then the wash. Some stains lift completely, many lighten a lot, and very old deep ones may not fully disappear. We tell you which to expect before we start.",
+            "Clean concrete also lasts longer and is safer to walk on, since algae makes slabs slick. If you want it protected, we can talk about sealing, which is separate work from washing. Send photos of the driveway and any stains and we will quote the job."
+          ],
+          "benefits": [
+            "Surface cleaner on large flat areas for even results",
+            "Oil and rust stains pre-treated before the wash",
+            "Tire marks, dirt and gum lifted",
+            "Algae and mildew removed from shaded slabs",
+            "Walkways, steps and garage floors cleaned on request",
+            "An honest read on which stains will lift and which will only fade"
+          ],
+          "sidebar_heading": "Wash years of dirt off the driveway.",
+          "faq": {
+            "heading": "Driveway & Concrete Cleaning FAQ",
+            "intro": "Common questions about cleaning driveways and concrete in {city}.",
+            "items": [
+              { "q": "Do you clean driveways near me in {city}?", "a": "Yes. {brand} cleans driveways, walkways and slabs across {city}, {nearby1} and {nearby2}. Call or text with your address and photos for a quote." },
+              { "q": "Can you remove old oil stains?", "a": "Often we can lighten them a lot, and fresh ones come out better. Very old, deep stains may fade without fully disappearing, and we tell you what to expect before we start." },
+              { "q": "Will pressure washing damage my concrete?", "a": "Concrete can take serious pressure, but the wrong technique still etches or streaks it. We use a surface cleaner on flat areas and set pressure for the condition of your slab." },
+              { "q": "What about rust stains from sprinklers?", "a": "Rust has its own treatment, applied before the wash. We will tell you what we see once we have photos." },
+              { "q": "Should I seal my driveway after washing?", "a": "Sealing can help the surface resist stains and growth. It is separate from washing, and we will tell you if it makes sense for yours." },
+              { "q": "Can you wash the sidewalk and garage floor too?", "a": "Yes. Tell us what you want washed when you ask for a quote and we will include it." }
+            ]
+          }
+        },
+        {
+          "slug": "storefront-parking-lot-washing",
+          "name": "Storefront & Parking Lot Washing",
+          "meta": { "title": "Storefront & Lot Washing in {city}, {state} | {brand}", "description": "After-hours storefront, sidewalk and parking-lot washing in {city}, {state}: gum, grease and grime lifted. {brand} gives free quotes." },
+          "summary": "Storefront fronts, sidewalks, entrances, dumpster pads and parking lots washed on your schedule, so customers walk into a clean first impression.",
+          "hero_image": "/images/services/storefront-parking-lot-washing.webp",
+          "image": { "src": "/images/services/storefront-parking-lot-washing.webp", "alt": "Storefront sidewalk and entrance being washed in {city}, {state}" },
+          "body": [
+            "A customer sees your sidewalk before they see your sign. Gum, grease, cigarette butts, dirty entrances and stained parking spaces say something about the business, and they build up whether you notice them or not. {brand} washes storefronts, sidewalks, entrances, patios, dumpster pads and parking lots in {city} so the outside of your business matches the inside.",
+            "Commercial washing has to work around the business, not through it. We schedule early mornings, evenings or weekends so customers and staff are not in the way, and we agree on timing, access and what is being washed before we start. Entrances and sidewalks get attention first, then parking areas, drive-through lanes and loading areas, with oil and grease pre-treated.",
+            "Wash water has to go somewhere, so we ask about drainage and any property or landlord rules before we start. Many shops and property managers set up a regular schedule, monthly or seasonal, so the place never gets bad enough to notice. Send photos of the property and its size, and we will quote the job."
+          ],
+          "benefits": [
+            "Sidewalks, entrances and storefront fronts washed",
+            "Gum and grime lifted from walking surfaces",
+            "Parking spaces, drive lanes and loading areas cleaned",
+            "Grease and oil pre-treated before the wash",
+            "Dumpster pads and patios washed on request",
+            "Scheduled around your hours, one time or on a recurring plan"
+          ],
+          "sidebar_heading": "Make a clean first impression.",
+          "faq": {
+            "heading": "Storefront & Parking Lot Washing FAQ",
+            "intro": "Common questions about commercial washing in {city}.",
+            "items": [
+              { "q": "Do you wash storefronts and parking lots near me in {city}?", "a": "Yes. {brand} washes storefronts, sidewalks and parking lots across {city}, {nearby1} and {nearby2}. Send photos and the approximate size for a quote." },
+              { "q": "Can you work after hours?", "a": "Yes. Early mornings, evenings and weekends are common so customers and staff are not in the way." },
+              { "q": "Can you remove gum and grease?", "a": "Usually, yes. Fresh gum and grease come up best, and we pre-treat before washing. We tell you what to expect for older staining." },
+              { "q": "Do you wash dumpster pads?", "a": "Yes, on request. We ask about drainage and any property rules first." },
+              { "q": "Can we set up a recurring schedule?", "a": "Yes. Many properties wash monthly, quarterly or seasonally. We will suggest a schedule that fits how fast your property gets dirty." },
+              { "q": "Do you work with property managers?", "a": "Yes. We can coordinate with a property manager or landlord on access, timing and any rules for the property." }
+            ]
+          }
+        },
+        {
+          "slug": "fleet-equipment-washing",
+          "name": "Fleet & Equipment Washing",
+          "meta": { "title": "Fleet & Equipment Washing in {city}, {state} | {brand}", "description": "On-site truck, van, trailer and equipment washing in {city}, {state}, one-time or recurring. {brand} gives free quotes." },
+          "summary": "On-site washing for work trucks, vans, trailers and equipment, one time or on a recurring schedule, at your yard or lot.",
+          "hero_image": "/images/services/fleet-equipment-washing.webp",
+          "image": { "src": "/images/services/fleet-equipment-washing.webp", "alt": "Work truck being washed at a yard in {city}, {state}" },
+          "body": [
+            "A dirty work truck costs a business twice: it looks bad at the customer's driveway, and the grime hides damage and shortens the life of the paint. {brand} washes work trucks, vans, box trucks, trailers and equipment around {city} at your yard or lot, so your vehicles do not have to go anywhere and your drivers do not have to spend an afternoon with a hose.",
+            "We wash on your schedule, usually early mornings, evenings or between jobs, so vehicles are back on the road when they are needed. Vehicles with decals, wraps or fresh paint need a gentler approach than a bare equipment frame, and we tell you how we will handle them before we start. Heavy mud, grease and road film get pre-treated before the wash.",
+            "Most fleets set up a recurring schedule, weekly, every two weeks or monthly, so trucks stay presentable without anyone having to remember. We ask about drainage and where wash water should go at your location before we start. Tell us how many vehicles you have and what kind, and we will quote a plan."
+          ],
+          "benefits": [
+            "Trucks, vans, box trucks and trailers washed at your yard",
+            "Equipment and heavy machinery washed on request",
+            "Mud, grease and road film pre-treated before the wash",
+            "Gentler method for wrapped, decaled or freshly painted vehicles",
+            "Scheduled around your jobs, one time or recurring",
+            "A clear price per vehicle or per visit before we start"
+          ],
+          "sidebar_heading": "Keep every truck looking like your business.",
+          "faq": {
+            "heading": "Fleet & Equipment Washing FAQ",
+            "intro": "Common questions about fleet and equipment washing in {city}.",
+            "items": [
+              { "q": "Do you wash work trucks and fleets near me in {city}?", "a": "Yes. {brand} washes trucks, vans, trailers and equipment across {city}, {nearby1} and {nearby2}. Tell us how many vehicles and what kind for a quote." },
+              { "q": "Do you come to us?", "a": "Yes. We wash at your yard or lot so your vehicles stay put. We confirm water access and drainage when we quote." },
+              { "q": "Can you wash vehicles with wraps or decals?", "a": "Yes, with a gentler method. Tell us what is on the vehicle so we can plan how to wash it." },
+              { "q": "Can you wash heavy equipment?", "a": "Yes. Send photos or a list of what you have and we will tell you whether it is a fit." },
+              { "q": "How often should a fleet be washed?", "a": "It depends on the work. Many fleets wash every one to four weeks. We will suggest a schedule when we see how your vehicles get dirty." },
+              { "q": "Do I need a long-term contract?", "a": "No. Fleet washing runs on a flexible schedule you can change as your needs change." }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+
+  "home": {
+    "hero_heading": "Pressure Washing Across {region}",
+    "services": {
+      "label": "What We Wash",
+      "intro": "Homes, driveways, storefronts and fleets: pick the surface that needs it and we match the method to the job.",
+      "mid_cta": "Not sure what you need? Send a photo and we'll tell you what we'd do."
+    },
+    "process": {
+      "heading": "How It Works",
+      "intro": "From your first call or text to a clean surface, we keep it simple and tell you the price before we start.",
+      "steps": [
+        { "title": "Call, Text or Request a Quote", "text": "Tell us what needs washing, where it is and a day that works. Photos help. The form takes under a minute." },
+        { "title": "Confirm Scope and Time", "text": "We confirm the details, give you a clear quote and lock in your date and arrival window." },
+        { "title": "We Wash", "text": "We arrive with our own equipment and match the method to each surface: soft wash for siding, more pressure for concrete." },
+        { "title": "Walkaround and Follow-Up", "text": "We check the work with you. If anything was missed, tell us and we will make it right." }
+      ],
+      "note": "We bring our own equipment. We'll confirm water access and where wash water should go when we quote."
+    },
+    "reviews_cta": "Ready to see it come clean?",
+    "faq_items": [
+      { "q": "What areas do you serve?", "a": "{brand} serves {city} and nearby communities across {region}, including {nearby1} and {nearby2}. Call or text to check your address." },
+      { "q": "How much does pressure washing cost?", "a": "It depends on the surface, the size and how dirty it is. Send photos or a short description and we'll send a clear quote before any work starts." },
+      { "q": "Will pressure washing damage my siding or deck?", "a": "Not when the method fits the surface. We use low-pressure soft washing on siding and set pressure for wood, composite, pavers and concrete. If something looks too fragile, we tell you before we start." },
+      { "q": "Do you wash businesses and fleets as well as homes?", "a": "Yes. We wash homes, storefronts, parking lots, work trucks and equipment, one time or on a recurring schedule." },
+      { "q": "What if I'm not happy with something?", "a": "Tell us right away. We would rather hear about it and fix it than have you wonder whether to call." }
+    ],
+    "final_cta_note": "Fast replies by call or text"
+  },
+
+  "contact": {
+    "phone_note": "Fastest way to reach us. Call or text.",
+    "email_note": "We reply as soon as we can, usually the same day",
+    "steps_heading": "What happens after you reach out",
+    "steps": [
+      { "title": "Tell Us What Needs Washing", "when": "Right now", "text": "Send the form, call or text with your address, what you want washed, photos if you have them and a day that works." },
+      { "title": "Get Your Quote", "when": "Usually the same day", "text": "We confirm the details and send a clear quote. No pressure and no obligation." },
+      { "title": "Pick Your Time", "when": "When it suits you", "text": "Choose a date and arrival window. We confirm by text and remind you before the visit." },
+      { "title": "See It Come Clean", "when": "Wash day", "text": "We arrive with our equipment and wash each surface the way it needs. Tell us if anything needs another look." }
+    ]
+  },
+
+  "area_essay": {
+    "_how": "Area pages need a 3-paragraph local essay (place -> condition -> our method, 180+ words), an about_heading naming the city and its main washing condition, 5 FAQ written the way a homeowner or shop owner talks (name a neighborhood; the last one cross-sells the other category), a meta title that leads with the service the area's housing or businesses need most, and 6 towns/neighborhoods served. Never promise a result: say what we do, not what will definitely come out.",
+    "conditions": [
+      { "id": "pollen", "use_when": "anywhere in Georgia, spring", "condition": "Spring pine and oak pollen coats siding, decks, patio furniture and driveways in a yellow-green film.", "method": "We wash surfaces that hold pollen with a method that fits each one, instead of only rinsing it around." },
+      { "id": "red-clay", "use_when": "suburban homes with yards, new lots and construction nearby", "condition": "Georgia red clay splashes up onto siding and walks, and stains concrete, pavers and light surfaces.", "method": "We pre-treat clay staining and wash at a pressure that fits the surface, so we lift it without scarring the material." },
+      { "id": "humidity-algae", "use_when": "any home, especially shaded sides and north-facing walls", "condition": "Long humid summers feed green algae and mildew on siding, fences, decks and shaded concrete.", "method": "We treat algae and mildew at the surface with a cleaning solution and rinse gently, instead of blasting it off." },
+      { "id": "tree-canopy", "use_when": "heavily wooded neighborhoods (Virginia-Highland, Decatur, Druid Hills, Brookhaven)", "condition": "Dense tree cover keeps surfaces damp and shaded, so moss, leaf stains and sap build up on decks, patios and walkways.", "method": "We clear debris, treat moss and leaf staining and wash at a pressure that fits wood, stone or concrete." },
+      { "id": "older-homes", "use_when": "bungalows, craftsman and pre-1960 homes (Decatur, Kirkwood, Virginia-Highland, Inman Park, East Point)", "condition": "Old wood siding, painted trim and soft brick need a gentler hand than new vinyl.", "method": "We use low-pressure soft washing, check trim and caulk before we start and avoid blasting aged paint." },
+      { "id": "condo-townhome", "use_when": "condos, townhomes and HOA communities (Midtown, Buckhead, Brookhaven, Dunwoody, Smyrna)", "condition": "Shared walls, small patios, HOA rules and neighbors close by make water, noise and timing part of the job.", "method": "We follow your community's rules, give neighbors notice when needed and wash patios and balconies with care." },
+      { "id": "new-construction", "use_when": "fast-growing suburbs and infill (Brookhaven, Smyrna, Sandy Springs, Alpharetta, Kennesaw)", "condition": "New builds and remodels leave mortar splatter, dust and construction residue on siding, driveways and walks.", "method": "We wash residue off with a method that fits each surface and tell you what will lift and what may need other work." },
+      { "id": "commercial-corridors", "use_when": "retail strips and commercial corridors (Buckhead, Midtown, Sandy Springs, Smyrna, Decatur square)", "condition": "Storefront sidewalks, entrances and parking lots take foot traffic, gum, grease and oil all day.", "method": "We wash after hours, pre-treat grease and oil and agree on timing so customers are never in the way." },
+      { "id": "restaurant-rows", "use_when": "restaurant and bar districts (Midtown, Virginia-Highland, Inman Park, Old Fourth Ward, Decatur square)", "condition": "Grease, spills and dumpster-pad grime build up on patios, back alleys and sidewalks around restaurants.", "method": "We pre-treat grease, wash patios and pads and ask about drainage and property rules before we start." },
+      { "id": "work-yards", "use_when": "light-industrial and contractor corridors (south Fulton, Doraville, Chamblee, Smyrna)", "condition": "Contractors and delivery businesses park work trucks, trailers and equipment outside, where mud, grease and road film collect.", "method": "We wash vehicles and equipment at your yard on a schedule that keeps them on the road." }
+    ],
+    "faq_patterns": [
+      "My {neighborhood} house has {condition detail}. How often should it be washed?",
+      "Do you wash {housing type} in {neighborhood}?",
+      "We just finished a remodel in {neighborhood}. Can you clean up the construction residue outside?",
+      "How do you handle water access and neighbors in {neighborhood}?",
+      "Do you also handle {other category service} in {city}?"
+    ]
+  }
+}

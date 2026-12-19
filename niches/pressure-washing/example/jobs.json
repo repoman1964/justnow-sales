@@ -1,0 +1,68 @@
+[
+  {
+    "slug": "house-wash-decatur-oakhurst",
+    "title": "Soft wash on a two-story home",
+    "summary": "Green algae and mildew had crept across the siding and trim on the shaded side of this two-story house. We soft washed the siding and trim with low pressure and a cleaning solution, rinsed it down and checked the work with the homeowner before leaving.",
+    "service": "House Washing",
+    "area": "decatur-ga",
+    "place": "Oakhurst, Decatur",
+    "date": "2026-11-21",
+    "photos": [
+      {
+        "src": "/images/jobs/house-wash-decatur-oakhurst-before.webp",
+        "alt": "Two-story house in Oakhurst, Decatur with green algae streaks on the siding before washing",
+        "role": "before"
+      },
+      {
+        "src": "/images/jobs/house-wash-decatur-oakhurst-after.webp",
+        "alt": "The same two-story house in Oakhurst, Decatur with clean white siding after a soft wash",
+        "role": "after"
+      }
+    ],
+    "source": "owner"
+  },
+  {
+    "slug": "driveway-wash-tucker-smoke-rise",
+    "title": "Driveway and oil stain cleaning",
+    "summary": "Years of tire marks, oil drips and rust spots had darkened this concrete driveway. We pre-treated the oil and rust, then cleaned the whole slab with a surface cleaner so the finish is even from the street to the garage. Very old oil stains lighten rather than disappear.",
+    "service": "Driveway & Concrete Cleaning",
+    "area": "tucker-ga",
+    "place": "Smoke Rise, Tucker",
+    "date": "2026-11-14",
+    "photos": [
+      {
+        "src": "/images/jobs/driveway-wash-tucker-smoke-rise-before.webp",
+        "alt": "Stained concrete driveway in Smoke Rise, Tucker with oil spots and tire marks before cleaning",
+        "role": "before"
+      },
+      {
+        "src": "/images/jobs/driveway-wash-tucker-smoke-rise-after.webp",
+        "alt": "The same concrete driveway in Smoke Rise, Tucker, clean and even after cleaning",
+        "role": "after"
+      }
+    ],
+    "source": "owner"
+  },
+  {
+    "slug": "deck-wash-atlanta-grant-park",
+    "title": "Deck and railing wash",
+    "summary": "A shaded backyard deck had turned gray and mildewy. We treated the mildew, washed the boards and railing at a pressure set for the wood and rinsed the fence panel behind it. The deck was dry enough to stain a few days later if the owners wanted.",
+    "service": "Deck & Fence Washing",
+    "area": "atlanta-ga",
+    "place": "Grant Park, Atlanta",
+    "date": "2026-11-07",
+    "photos": [
+      {
+        "src": "/images/jobs/deck-wash-atlanta-grant-park-before.webp",
+        "alt": "Gray weathered backyard deck and railing in Grant Park, Atlanta before washing",
+        "role": "before"
+      },
+      {
+        "src": "/images/jobs/deck-wash-atlanta-grant-park-after.webp",
+        "alt": "The same backyard deck in Grant Park, Atlanta, with clean golden wood after washing",
+        "role": "after"
+      }
+    ],
+    "source": "owner"
+  }
+]

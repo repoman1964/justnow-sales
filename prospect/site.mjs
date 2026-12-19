@@ -45,7 +45,7 @@ export function newestDate(text, today = new Date()) {
 }
 
 const hrefs = (html) => [...html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)].map((m) => ({ href: m[1], text: visibleText(m[2]) }));
-/** Words that mark a gallery link or section. widget/mockup.mjs in the justnow-widget repo keeps its own copy (GALLERY_WORDS): change both. */
+/** Words that mark a gallery link or section. preview/mockup.mjs keeps its own copy (GALLERY_WORDS, used inside the page): change both. */
 export const GALLERY = /gallery|portfolio|our[- ]work|recent[- ](work|jobs|projects)|projects|before[- ]?(and|&|-)?[- ]?after|case[- ]stud/i;
 const STOCK = /unsplash|shutterstock|istockphoto|gettyimages|pexels\.com|stock\.adobe|adobestock|depositphotos|dreamstime|123rf|pixabay|bigstock|(^|[\/_-])stock[-_]?(photo|image)/i;
 

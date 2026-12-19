@@ -2,7 +2,7 @@
 // work/{trade}-{date}/candidates.json, one entry per place_id. About $0.002 per city searched (DataForSEO live).
 // Then run score.mjs on the folder.
 //
-// Usage: node src/pull.mjs --trade pressure-washing [--keyword "soft washing"] [--cities Atlanta,Decatur]
+// Usage: node prospect/pull.mjs --trade pressure-washing [--keyword "soft washing"] [--cities Atlanta,Decatur]
 //          [--metro atlanta] [--out work/my-run]
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -78,7 +78,7 @@ async function main() {
   const list = Object.values(byPlace);
   writeJson(file, list);
   console.log(`\n${list.length} candidates -> ${file}  (DataForSEO cost $${cost.toFixed(3)})`);
-  console.log(`Next: node src/score.mjs --in ${out}`);
+  console.log(`Next: node prospect/score.mjs --in ${out}`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.error(e.message); process.exit(1); });

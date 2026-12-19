@@ -1,0 +1,24 @@
+{
+  "_readme": "Hardscaping service lineup for the widget (setup.mjs picks services from here). One niche covering patios, pavers, retaining walls, walkways, fire pits and outdoor kitchens; lawn care is out of scope. High-ticket services first: the preview and widget should lead with patios and outdoor kitchens. Never invent prices, warranties, years in business or licensing.",
+  "trade": "Hardscaping",
+  "categories": [
+    {
+      "slug": "outdoor-living",
+      "name": "Patios and Outdoor Living",
+      "services": [
+        { "slug": "outdoor-kitchens", "name": "Outdoor Kitchens", "summary": "Grill islands, counters and bar seating built from block, stone and pavers." },
+        { "slug": "patios", "name": "Paver & Stone Patios", "summary": "Paver, flagstone and natural stone patios on a compacted, graded base." },
+        { "slug": "fire-pits-fireplaces", "name": "Fire Pits & Outdoor Fireplaces", "summary": "Wood and gas fire pits, seat walls and outdoor fireplaces." }
+      ]
+    },
+    {
+      "slug": "walls-paths",
+      "name": "Walls, Walkways and Driveways",
+      "services": [
+        { "slug": "retaining-walls", "name": "Retaining Walls", "summary": "Block and stone retaining walls with drainage behind them, for slopes and level yards." },
+        { "slug": "paver-driveways", "name": "Paver Driveways", "summary": "Paver driveways and aprons built for vehicle loads." },
+        { "slug": "walkways-steps", "name": "Walkways & Steps", "summary": "Paver and stone walkways, front steps and landings." }
+      ]
+    }
+  ]
+}

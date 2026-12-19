@@ -1,16 +1,20 @@
 {
-  "name": "justnow-prospecting",
+  "name": "justnow-sales",
   "private": true,
   "type": "module",
-  "description": "The JUSTNOW prospecting tool: find and score the local service businesses that get a JUSTNOW preview",
+  "description": "JUSTNOW sales: the prospecting tool (who gets a preview) and the preview itself (their homepage with JUSTNOW on it)",
   "scripts": {
-    "test": "node --test src/*.test.mjs",
-    "pull": "node src/pull.mjs",
-    "score": "node src/score.mjs"
+    "test": "node --test prospect/*.test.mjs preview/*.test.mjs",
+    "pull": "node prospect/pull.mjs",
+    "score": "node prospect/score.mjs",
+    "prepare": "node preview/prepare.mjs",
+    "brand": "node preview/brand.mjs",
+    "mockup": "node preview/mockup.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.132.0",
     "sharp": "^0.35.4",
-    "zod": "^4.6.5"
+    "zod": "^4.6.5",
+    "playwright-core": "^1.65.2"
   }
 }

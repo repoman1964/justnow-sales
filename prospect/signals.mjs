@@ -83,12 +83,6 @@ export const TRADE_FIT = {
 /** Hosts that are not the business's own website. */
 export const NOT_OWN_SITE = /(^|\.)(facebook|instagram|yelp|nextdoor|angi|homeadvisor|thumbtack|houzz|bbb|linktr|business\.site|google|sites\.google|square\.site|wixsite|godaddysites|jobber|housecallpro|yellowpages|porch|linkedin|tiktok)\./i;
 
-/** Pages behind a bot check: refused, never bypassed (same rule as widget/mockup.mjs in the justnow-widget repo). */
+/** Pages behind a bot check: refused, never bypassed (same rule as preview/mockup.mjs). */
 export const BOT_CHECK = /checking your browser|verify you are human|just a moment\.\.\.|security verification|attention required|are you a (robot|human)|access denied/i;
 
-/**
- * Trades the justnow-widget repo has a niche for (its niches/ folder), so a prospect's row can hand straight over to
- * `node widget/setup.mjs --place <place_id> --url <site> --niche <trade>`. As of 2026-12-14 only pressure-washing has the
- * example job photos widget/mockup.mjs needs. Add a trade here when its niche lands.
- */
-export const JUSTNOW_NICHES = ['pressure-washing'];
