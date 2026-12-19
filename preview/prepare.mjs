@@ -1,13 +1,14 @@
 // JUSTNOW sales, preview step 1: get a prospect ready for a preview. Writes work/{slug}/widget.json (business, niche,
 // site, phone, services, nearby areas) from the prospect's row in a scored run (prospect/score.mjs), so no extra lookup is
-// paid; a place_id that is in no run is looked up on DataForSEO. No customer record is made: the product repo
+// paid; a place_id that is in no run is looked up on Google Maps through treg. No customer record is made: the product repo
 // (justnow-widget) does that only after a sale. Then run preview/brand.mjs and preview/mockup.mjs.
 // Usage: node preview/prepare.mjs --place <place_id> [--niche pressure-washing] [--url https://theirsite.com]
 //          [--services "Patios,Outdoor Kitchens"] [--phone 404-555-0100] [--run work/hardscaping-2026-12-19] [--dry-run]
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { AREA_FACTS, WORK, cliArgs, e164, fetchListing, loadEnv, niche, readJson, slugify, workDir, writeJson } from '../lib.mjs';
+import { AREA_FACTS, WORK, cliArgs, e164, loadEnv, niche, readJson, slugify, workDir, writeJson } from '../lib.mjs';
+import { fetchListing } from '../prospect/treg.mjs';
 
 /** Great-circle distance in km. */
 export function km(a, b) {
@@ -57,7 +58,7 @@ export function findProspect(placeId, runDir) {
   return null;
 }
 
-/** widget.json for a prospect (a scored-run row, or a DataForSEO listing). */
+/** widget.json for a prospect (a scored-run row, or a treg Maps listing). */
 export function widgetFor(p, { nicheName, url, services, phone, areas }) {
   const name = (p.name ?? p.title ?? '').trim();
   return {
@@ -94,5 +95,5 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const file = join(workDir(widget.slug), 'widget.json');
   const kept = existsSync(file) ? readJson(file) : {};
   writeJson(file, { ...widget, ...(kept.brand_captured_at && { brand_captured_at: kept.brand_captured_at }) });
-  console.log(`READY ${widget.business}  slug ${widget.slug}  ${services.length} services, ${widget.areas.length} areas${found ? '' : ' (looked up on DataForSEO)'}\n  ${file}\nNext: node preview/brand.mjs --slug ${widget.slug} && node preview/mockup.mjs --slug ${widget.slug}`);
+  console.log(`READY ${widget.business}  slug ${widget.slug}  ${services.length} services, ${widget.areas.length} areas${found ? '' : ' (looked up on Google Maps through treg)'}\n  ${file}\nNext: node preview/brand.mjs --slug ${widget.slug} && node preview/mockup.mjs --slug ${widget.slug}`);
 }

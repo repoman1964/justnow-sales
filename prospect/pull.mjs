@@ -1,5 +1,5 @@
 // The JUSTNOW prospecting tool, step 1: pull Google Maps listings for one trade across the metro's cities (data/*-areas.json) into
-// work/{trade}-{date}/candidates.json, one entry per place_id. About $0.002 per city searched (DataForSEO live).
+// work/{trade}-{date}/candidates.json, one entry per place_id. About $0.00075 per city and keyword (5 pages of 20, treg / Litescrape).
 // Then run score.mjs on the folder.
 //
 // Usage: node prospect/pull.mjs --trade pressure-washing [--keyword "soft washing"] [--cities Atlanta,Decatur]
@@ -8,10 +8,10 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { AREA_FACTS, WORK, cliArgs, loadEnv, readJson, writeJson } from '../lib.mjs';
-import { mapsSearch } from './dfs.mjs';
+import { hasTreg, mapsSearch } from './treg.mjs';
 import { TRADES } from './signals.mjs';
 
-/** The fields scoring needs from a Maps result, plus where we found it. */
+/** The fields scoring needs from a Maps result (treg.mjs placeRow), plus where we found it. */
 export function candidate(item, trade, city) {
   return {
     place_id: item.place_id,
@@ -19,18 +19,18 @@ export function candidate(item, trade, city) {
     name: item.title,
     trade,
     category: item.category ?? null,
-    categories: [item.category, ...(item.additional_categories ?? [])].filter(Boolean),
+    categories: item.categories ?? [item.category].filter(Boolean),
     url: item.url ?? null,
     domain: item.domain ?? null,
     phone: item.phone ?? null,
     address: item.address ?? null,
-    city: item.address_info?.city ?? city,
+    city: item.city ?? city,
     lat: item.latitude ?? null,
     lng: item.longitude ?? null,
-    rating: item.rating?.value ?? null,
-    votes: item.rating?.votes_count ?? 0,
-    photos: item.total_photos ?? null,
-    claimed: item.is_claimed ?? null,
+    rating: item.rating ?? null,
+    votes: item.votes ?? 0,
+    photos: item.photos ?? null,
+    claimed: item.claimed ?? null,
     searchedIn: [city],
   };
 }
@@ -39,7 +39,7 @@ export function candidate(item, trade, city) {
 export function merge(byPlace, items, trade, city) {
   let added = 0;
   for (const it of items) {
-    if (!it.place_id || it.is_directory_item) continue;
+    if (!it.place_id) continue;
     const seen = byPlace[it.place_id];
     if (seen) { if (!seen.searchedIn.includes(city)) seen.searchedIn.push(city); continue; }
     byPlace[it.place_id] = candidate(it, trade, city);
@@ -50,6 +50,7 @@ export function merge(byPlace, items, trade, city) {
 
 async function main() {
   loadEnv();
+  if (!hasTreg()) { console.error('TREG_TOKEN not set (.env): the Maps pull goes through treg. See README.'); process.exit(2); }
   const args = cliArgs();
   const trade = args.val('--trade');
   const keywords = args.val('--keyword') ? [args.val('--keyword')] : TRADES[trade];
@@ -77,7 +78,7 @@ async function main() {
   }
   const list = Object.values(byPlace);
   writeJson(file, list);
-  console.log(`\n${list.length} candidates -> ${file}  (DataForSEO cost $${cost.toFixed(3)})`);
+  console.log(`\n${list.length} candidates -> ${file}  (treg cost $${cost.toFixed(3)})`);
   console.log(`Next: node prospect/score.mjs --in ${out}`);
 }
 

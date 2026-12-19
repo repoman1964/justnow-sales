@@ -9,21 +9,23 @@
 // gallery 0) · Google ads in the last 90 days 30 · site and reach 20 (modern site 8, stale © 4, Facebook/Instagram 4,
 // 20+ Google photos 4). +5 bonus for a Jobber/Housecall-style booking embed on a
 // site they own ("pays for software"). Tier A >= 70, B >= 50, else C.
-// Meta ads: Meta's own API has no US commercial ads, so with TREG_TOKEN set each business's active Facebook/Instagram ads
-// are counted through treg (treg.mjs, about $0.0012 each) into meta_ads_active. It is shown, not scored. Each row also
+// Meta ads: Meta's own API has no US commercial ads, so each business's active Facebook/Instagram ads are counted through
+// treg's Ad Library tool (treg.mjs, about $0.0012 each) into meta_ads_active. It is shown, not scored. Each row also
 // carries an Ad Library link to check by hand.
+// Every paid lookup (reviews, Google ads, Meta ads) goes through treg (treg.mjs) and needs TREG_TOKEN in .env.
 //
 // Gallery freshness comes from dates written on the gallery page and the photos' own dates (photos.mjs: WordPress upload
 // paths, camera dates, Wayback first capture), then Claude looks at the top prospects' photos (vision.mjs). Each row also
 // carries a Google Lens link on the first gallery photo, for a by-hand reverse image search before a preview goes out.
 //
 // Writes {in}/prospects.csv (open in Google Sheets; best first) and {in}/scored.json. Lookups are cached for 14 days in
-// work/cache/, so a rerun after a tweak costs nothing. Per 100 businesses that pass the free checks: about $0.35
-// DataForSEO plus about $0.40 Claude (top 20), and 15 to 20 minutes, mostly waiting on reviews and the Wayback Machine.
+// work/cache/, so a rerun after a tweak costs nothing. Per 100 businesses that pass the free checks: about $0.33 treg
+// (reviews $0.015, Google ads $0.19, Meta ads $0.12) plus about $0.40 Claude (top 20), and about 10 minutes, mostly the
+// Wayback Machine.
 //
 // Usage: node prospect/score.mjs [--in work/pressure-washing-2026-12-14] [--limit 200] [--exclude sent.csv]
 //          [--no-reviews] [--no-ads] [--no-meta] [--no-wayback] [--vision 20]
-//   --no-meta     skip the treg Meta ads count (it also skips itself when TREG_TOKEN is not set)
+//   --no-meta     skip the Meta ads count
 //   --no-wayback  skip Wayback Machine photo dates (the slowest step, about 1 s a photo)
 //   --vision N    Claude checks the gallery photos of the top N (default 20, 0 = off; about $0.02 each)
 //   --exclude  a file with place_ids or domains already contacted (any text: CSV, one per line); those are skipped
@@ -31,8 +33,7 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from '
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { AREA_FACTS, NICHES, WORK, cliArgs, loadEnv, readJson, writeJson } from '../lib.mjs';
-import { adsFor, reviewsFor } from './dfs.mjs';
-import { hasTreg, metaAdsFor } from './treg.mjs';
+import { adsFor, hasTreg, metaAdsFor, reviewsFor } from './treg.mjs';
 import { FRANCHISES, NOT_OWN_SITE, TRADE_FIT } from './signals.mjs';
 import { photoDates } from './photos.mjs';
 import { analyzeGallery, analyzeSite, fetchSite } from './site.mjs';
@@ -231,6 +232,9 @@ function latestRun() {
 async function main() {
   loadEnv();
   const args = cliArgs();
+  if (!hasTreg() && !(args.has('--no-reviews') && args.has('--no-ads') && args.has('--no-meta'))) {
+    console.error('TREG_TOKEN not set (.env): reviews, Google ads and Meta ads go through treg. See README.'); process.exit(2);
+  }
   const dir = args.val('--in') ?? latestRun();
   if (!dir || !existsSync(join(dir, 'candidates.json'))) { console.error('No candidates.json: run prospect/pull.mjs first, or pass --in <folder>.'); process.exit(2); }
   const today = new Date();
@@ -269,11 +273,11 @@ async function main() {
   let cost = 0;
   let open = enrich.filter((p) => !ruleOutAfterLookup(p.site, null));
 
-  // Reviews (one batch, polled): velocity is pass/fail, so this runs before the paid ads lookups.
+  // Reviews (live, 6 at a time): velocity is pass/fail, so this runs before the paid ads lookups.
   if (!args.has('--no-reviews')) {
     const need = open.filter((p) => (p.rev = cached('reviews', p.place_id)) === undefined).map((p) => p.place_id);
     if (need.length) {
-      console.log(`fetching newest reviews for ${need.length} businesses (takes a few minutes)`);
+      console.log(`fetching newest reviews for ${need.length} businesses`);
       const r = await reviewsFor(need, { log: (m) => console.log(`  ${m}`) });
       cost += r.cost;
       for (const [place, v] of Object.entries(r.byPlace)) save('reviews', place, reviewStats(v.items, today));
@@ -321,7 +325,7 @@ async function main() {
   }
 
   // Meta ads (treg): shown in the CSV, not scored.
-  if (!args.has('--no-meta') && hasTreg()) {
+  if (!args.has('--no-meta')) {
     await pool(open, 3, async (p) => {
       const d = ownDomain(p);
       let m = cached('meta-ads', d);
@@ -330,7 +334,7 @@ async function main() {
       }
       p.meta = m;
     });
-  } else if (!args.has('--no-meta')) console.log('  Meta ads skipped: TREG_TOKEN not set (.env)');
+  }
 
   const score = (p) => { p.result = scoreProspect(p, p.site, p.rev ?? null, p.ads ?? null, p.gallery ?? null, p.vision ?? null, today); };
   enrich.forEach(score);
@@ -355,7 +359,7 @@ async function main() {
 
   const tiers = { A: 0, B: 0, C: 0 };
   for (const p of prospects) if (p.result.tier) tiers[p.result.tier]++;
-  console.log(`\nTier A ${tiers.A} · B ${tiers.B} · C ${tiers.C} · ruled out ${prospects.length - tiers.A - tiers.B - tiers.C}  (DataForSEO + treg + Claude cost $${cost.toFixed(3)})`);
+  console.log(`\nTier A ${tiers.A} · B ${tiers.B} · C ${tiers.C} · ruled out ${prospects.length - tiers.A - tiers.B - tiers.C}  (treg + Claude cost $${cost.toFixed(3)})`);
   for (const p of prospects.filter((x) => x.result.tier).sort((a, b) => b.result.score - a.result.score).slice(0, 16)) {
     console.log(`  ${p.result.tier} ${String(p.result.score).padStart(3)}  ${p.name} (${p.city}): ${p.result.why}`);
   }

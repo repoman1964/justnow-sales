@@ -11,7 +11,7 @@ Nothing here writes to the product: no customer record, no upload. The product r
 
 ```
 npm install
-cp .env.example .env        # DataForSEO login; ANTHROPIC_API_KEY or `ant auth login` for the photo check; TREG_TOKEN for Facebook ads
+cp .env.example .env        # TREG_TOKEN (treg team token); ANTHROPIC_API_KEY or `ant auth login` for the photo check
 npm test                    # no network
 
 npx playwright-core install chromium   # once, for the preview (or set PLAYWRIGHT_CHROMIUM)
@@ -77,7 +77,9 @@ A photo with no date counts as unknown, not stale.
 - If it says the photos look like stock, the gallery gets 10 more points.
 - If it says the gallery already shows recent real work, the gallery is capped at 10 points.
 
-**Facebook and Instagram ads** (`prospect/treg.mjs`): Meta's own API doesn't cover US commercial ads, so when `TREG_TOKEN` is set, `score` counts each business's active ads through [treg](https://treg.to)'s Ad Library tool (`treg.meta-ads.library.advertiser`, by website domain) into the `meta_ads_active` column. It's shown, not scored. Without a token it's skipped.
+**Data provider:** every paid lookup goes through [treg](https://treg.to) (`prospect/treg.mjs`), on one prepaid balance and one `TREG_TOKEN`. Maps listings, the preview's place lookup and Google reviews come from Litescrape, Google ads from ScrapeCreators (Ads Transparency Center), Facebook/Instagram ads from treg's routed Ad Library tool. Litescrape's Maps rows don't seem to carry a Google photo count or a claimed flag, so the "20+ Google photos" 4 points usually read 0.
+
+**Facebook and Instagram ads:** Meta's own API doesn't cover US commercial ads, so `score` counts each business's active ads through treg's Ad Library tool (`treg.meta-ads.library.advertiser`, by website domain) into the `meta_ads_active` column. It's shown, not scored.
 
 **Checked by hand while you build the preview:**
 - Meta ads, when `meta_ads_active` is empty (the `meta_ads_check` link).
@@ -86,10 +88,9 @@ A photo with no date counts as unknown, not stale.
 ## Cost and time
 
 These are estimates and haven't been measured yet. For every 100 businesses that pass the free checks:
-- DataForSEO costs about $0.35 (reviews and Google ads), plus about $0.002 per city for the Maps pull.
+- treg costs about $0.33: reviews $0.015, Google ads $0.19 (charged even when there are none), Facebook ads $0.12. The Maps pull is about $0.00075 per city and keyword.
 - The Claude check on the top 20 costs about $0.40.
-- treg's Facebook ads count costs about $0.12 ($0.0012 a business).
-- A full run takes about 15 to 20 minutes, mostly waiting on Google reviews and the Wayback Machine.
+- A full run takes about 10 minutes, mostly the Wayback Machine.
 
 Lookups are cached in `work/cache/` for 14 days, so a rerun after a tweak is free.
 
@@ -111,13 +112,12 @@ Which trades can get a preview: a trade needs a folder in `niches/` with `starte
 
 | Path | What |
 |---|---|
-| `prospect/pull.mjs` | Google Maps listings per trade across the metro (DataForSEO) |
+| `prospect/pull.mjs` | Google Maps listings per trade across the metro (treg / Litescrape) |
 | `prospect/score.mjs` | Pass/fail checks, lookups, scoring, CSV |
 | `prospect/site.mjs` | Reads a homepage and a gallery page |
 | `prospect/photos.mjs` | Photo dates: WordPress path, camera date, Wayback first capture |
 | `prospect/vision.mjs` | Claude's photo check |
-| `prospect/treg.mjs` | Active Facebook/Instagram ads through treg |
-| `prospect/dfs.mjs` | DataForSEO calls (Maps, reviews, Google ads) |
+| `prospect/treg.mjs` | Every paid lookup through treg: Maps, place lookup, reviews, Google ads, Facebook ads |
 | `prospect/signals.mjs` | The lists: trades, franchises, competitor tools, builders, field software, JUSTNOW niches |
 | `data/atlanta-areas.json` | Metro Atlanta cities and neighborhoods (copied from the widget repo) |
 | `preview/prepare.mjs` | A prospect's widget.json, from its scored row |

@@ -132,7 +132,7 @@ test('CSV puts the best first, quotes commas, and carries the check links', () =
 
 test('merge keeps one entry per place and remembers every city it showed up in', () => {
   const by = {};
-  assert.equal(merge(by, [{ place_id: 'p1', title: 'A', rating: { value: 4.9, votes_count: 50 } }, { place_id: 'd', is_directory_item: true }], 'pw', 'Decatur'), 1);
+  assert.equal(merge(by, [{ place_id: 'p1', title: 'A', rating: 4.9, votes: 50 }, { title: 'no place id' }], 'pw', 'Decatur'), 1);
   assert.equal(merge(by, [{ place_id: 'p1', title: 'A' }], 'pw', 'Tucker'), 0);
   assert.deepEqual(by.p1.searchedIn, ['Decatur', 'Tucker']);
   assert.equal(by.p1.votes, 50);
