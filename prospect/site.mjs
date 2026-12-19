@@ -49,6 +49,22 @@ const hrefs = (html) => [...html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][
 export const GALLERY = /gallery|portfolio|our[- ]work|recent[- ](work|jobs|projects)|projects|before[- ]?(and|&|-)?[- ]?after|case[- ]stud/i;
 const STOCK = /unsplash|shutterstock|istockphoto|gettyimages|pexels\.com|stock\.adobe|adobestock|depositphotos|dreamstime|123rf|pixabay|bigstock|(^|[\/_-])stock[-_]?(photo|image)/i;
 
+// Facebook/Instagram links that are not the business's own page: share buttons, plugins, pixels, single posts.
+const NOT_PROFILE = /^\/(sharer|share|dialog|plugins|tr|login|policies|privacy|help|hashtag|watch|events|groups|p|reel|reels|stories|explore|accounts)(\/|\.php|$)/i;
+
+/** The business's own Facebook or Instagram page from the homepage links ("https://www.facebook.com/acmewash"), or null. */
+export function profileUrl(links, host) {
+  for (const l of links) {
+    let u;
+    try { u = new URL(l.href); } catch { continue; }
+    if (!/^https?:$/.test(u.protocol) || !(u.hostname === host || u.hostname.endsWith(`.${host}`))) continue;
+    if (u.pathname === '/' || NOT_PROFILE.test(u.pathname)) continue;
+    if (u.pathname === '/profile.php') return u.searchParams.get('id') ? `https://www.${host}/profile.php?id=${u.searchParams.get('id')}` : null;
+    return `https://www.${host}${u.pathname.replace(/\/+$/, '')}`;
+  }
+  return null;
+}
+
 /** Every signal we read from one homepage. `html` is the page source, `url` where it ended up after redirects. */
 export function analyzeSite(html, url, today = new Date()) {
   const text = visibleText(html);
@@ -76,6 +92,8 @@ export function analyzeSite(html, url, today = new Date()) {
     stockPhotos: imgs.filter((s) => STOCK.test(s)).length,
     facebook: links.some((l) => /facebook\.com\//i.test(l.href)),
     instagram: links.some((l) => /instagram\.com\//i.test(l.href)),
+    facebookUrl: profileUrl(links, 'facebook.com'),
+    instagramUrl: profileUrl(links, 'instagram.com'),
     competitors: pick(COMPETITORS),
     fieldSoftware: pick(FIELD_SOFTWARE),
     words: text.split(' ').length,

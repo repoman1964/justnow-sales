@@ -176,7 +176,7 @@ export function ruleOutAfterLookup(site, rev) {
 // ---- output -------------------------------------------------------------------------------------------------------------
 
 export const COLUMNS = ['tier', 'score', 'name', 'trade', 'city', 'why', 'website', 'phone', 'rating', 'reviews', 'reviews_60d',
-  'google_ads_90d', 'meta_ads_active', 'builder', 'copyright', 'gallery', 'gallery_newest', 'photo_check', 'gallery_url', 'reverse_search', 'maps', 'google_ads_check', 'meta_ads_check', 'place_id', 'preview', 'ruled_out'];
+  'google_ads_90d', 'meta_ads_active', 'facebook_url', 'instagram_url', 'builder', 'copyright', 'gallery', 'gallery_newest', 'photo_check', 'gallery_url', 'reverse_search', 'maps', 'google_ads_check', 'meta_ads_check', 'place_id', 'preview', 'ruled_out'];
 
 /**
  * The next step for a tier A/B prospect: the preview command, when niches/{trade} has its example photos (the mockup
@@ -196,7 +196,8 @@ export function row(p) {
   return {
     tier: p.result.tier ?? '', score: p.result.score ?? '', name: p.name, trade: p.trade, city: p.city ?? '', why: p.result.why ?? '',
     website: p.url ?? (d ? `https://${d}` : ''), phone: p.phone ?? '', rating: p.rating ?? '', reviews: p.votes ?? '',
-    reviews_60d: p.rev?.last60 ?? '', google_ads_90d: p.ads ? p.ads.count : '', meta_ads_active: p.meta ? p.meta.count : '', builder: p.site?.builder ?? '',
+    reviews_60d: p.rev?.last60 ?? '', google_ads_90d: p.ads ? p.ads.count : '', meta_ads_active: p.meta ? p.meta.count : '',
+    facebook_url: p.site?.facebookUrl ?? '', instagram_url: p.site?.instagramUrl ?? '', builder: p.site?.builder ?? '',
     copyright: p.site?.copyrightYear ?? '', gallery: p.site ? (p.site.gallery ? 'yes' : 'no') : '',
     gallery_newest: [p.gallery?.newestDate, p.gallery?.photoNewest].filter(Boolean).sort().at(-1) ?? '',
     photo_check: p.vision ? p.vision.note : '', gallery_url: p.site?.galleryUrl ?? '',
@@ -270,7 +271,7 @@ async function main() {
   await pool(enrich, 6, async (p) => {
     const d = ownDomain(p);
     let s = cached('site', d);
-    if (s === undefined) {
+    if (s === undefined || (s && !('facebookUrl' in s))) { // older cache entries have no profile links: read again (free)
       const r = await fetchSite(p.url ?? `https://${d}`);
       s = r.ok && r.html ? analyzeSite(r.html, r.url, today) : null;
       save('site', d, s);

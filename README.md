@@ -80,6 +80,8 @@ A photo with no date counts as unknown, not stale.
 
 **Facebook and Instagram ads:** Meta's own API doesn't cover US commercial ads, so `score` counts each business's active ads through treg's Ad Library tool (`treg.meta-ads.library.advertiser`, by website domain) into the `meta_ads_active` column. They count the same as Google ads.
 
+**Facebook and Instagram pages:** the `facebook_url` and `instagram_url` columns hold the business's own page, taken from the links on its homepage (share buttons and single posts are skipped), for outreach by DM. They're empty when the site doesn't link one.
+
 **Checked by hand while you build the preview:**
 - Meta ads, when `meta_ads_active` is empty (the `meta_ads_check` link).
 - A reverse image search, using the Google Lens link in each row.

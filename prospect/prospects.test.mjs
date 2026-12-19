@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeGallery, analyzeSite, copyrightYear, newestDate } from './site.mjs';
+import { analyzeGallery, analyzeSite, copyrightYear, newestDate, profileUrl } from './site.mjs';
 import { cheapRuleOut, isFranchise, ownDomain, reviewStats, scoreProspect, previewCommand, toCsv } from './score.mjs';
 import { merge } from './pull.mjs';
 import { exifDate, galleryImages, photoDates, wpUploadDate } from './photos.mjs';
@@ -33,6 +33,8 @@ test('analyzeSite reads builder, gallery, stale copyright, stock photos, socials
   assert.equal(s.stockPhotos, 1);
   assert.equal(s.facebook, true);
   assert.equal(s.instagram, false);
+  assert.equal(s.facebookUrl, 'https://www.facebook.com/acme');
+  assert.equal(s.instagramUrl, null);
   assert.deepEqual(s.fieldSoftware, ['Jobber']);
   assert.deepEqual(s.competitors, []);
   assert.equal(s.mobile && s.https, true);
@@ -48,6 +50,14 @@ test('own domain drops Facebook, Yelp and free builder subdomains', () => {
   assert.equal(ownDomain({ url: 'https://facebook.com/acme' }), null);
   assert.equal(ownDomain({ domain: 'acme.wixsite.com' }), null);
   assert.equal(ownDomain({}), null);
+});
+
+test('profile links: the business page, not share buttons, pixels or single posts', () => {
+  const l = (...hrefs) => hrefs.map((href) => ({ href, text: '' }));
+  assert.equal(profileUrl(l('https://www.facebook.com/sharer/sharer.php?u=x', 'https://facebook.com/tr?id=1', 'https://m.facebook.com/AcmeWash/'), 'facebook.com'), 'https://www.facebook.com/AcmeWash');
+  assert.equal(profileUrl(l('https://www.facebook.com/profile.php?id=10008&ref=x'), 'facebook.com'), 'https://www.facebook.com/profile.php?id=10008');
+  assert.equal(profileUrl(l('https://instagram.com/p/Cx1', 'https://www.instagram.com/acme.wash/?hl=en'), 'instagram.com'), 'https://www.instagram.com/acme.wash');
+  assert.equal(profileUrl(l('https://notfacebook.com/acme', '/about'), 'facebook.com'), null);
 });
 
 test('cheap rule-outs: no site, few reviews, franchise, chain, location page', () => {
@@ -141,6 +151,7 @@ test('CSV puts the best first, quotes commas, and carries the check links', () =
   assert.match(lines[3], /,franchise$/);
   assert.match(lines[1], /adstransparency\.google\.com\/\?region=US&domain=acme\.com/);
   assert.match(lines[1], /facebook\.com\/ads\/library\/.*q=High/);
+  assert.match(lines[0], /meta_ads_active,facebook_url,instagram_url,/);
 });
 
 test('merge keeps one entry per place and remembers every city it showed up in', () => {
