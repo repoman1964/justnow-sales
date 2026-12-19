@@ -68,22 +68,6 @@ export function e164(raw) {
   return /^[2-9]\d{2}[2-9]\d{6}$/.test(d) ? `+1${d}` : null;
 }
 
-/** One Google Business listing from DataForSEO by place_id (when the prospect is not in a scored run). */
-export async function fetchListing(placeId) {
-  const { DFS_LOGIN, DFS_PASSWORD } = process.env;
-  if (!DFS_LOGIN || !DFS_PASSWORD) throw new Error('DFS_LOGIN / DFS_PASSWORD not set (.env).');
-  const res = await fetch('https://api.dataforseo.com/v3/business_data/google/my_business_info/live', {
-    method: 'POST',
-    headers: { Authorization: `Basic ${Buffer.from(`${DFS_LOGIN}:${DFS_PASSWORD}`).toString('base64')}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify([{ keyword: `place_id:${placeId}`, language_code: 'en' }]),
-  });
-  if (!res.ok) throw new Error(`DataForSEO HTTP ${res.status}`);
-  const j = await res.json();
-  const item = j.tasks?.[0]?.result?.[0]?.items?.[0];
-  if (!item) throw new Error(`DataForSEO returned no listing for ${placeId}: ${j.tasks?.[0]?.status_message ?? 'no detail'}`);
-  return item;
-}
-
 /** "Telly’s Tidying Team, LLC" -> "tellys-tidying-team" (DNS-label safe, <= 40 chars). */
 export function slugify(name) {
   const s = name

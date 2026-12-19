@@ -1,26 +1,31 @@
 // The JUSTNOW prospecting tool, step 2: rule out the wrong businesses, enrich the rest (homepage, gallery page, newest Google reviews,
 // Google ads) and score them out of 100, so each morning's ~16 previews go to the best fits. We want a business that is
-// clearly busy and spending, whose website does not show its recent, local work. Weights set by Jose 2026-12-14.
+// clearly busy and spending, whose website does not show its recent, local work. Weights set by Jose 2026-12-19: ad spend
+// matters most, and an unclear gallery never holds back a business that is spending on ads.
 //
 // Pass/fail (no score): own website, 15+ Google reviews, rating 4.3+, review velocity (2+ reviews in the last 60 days),
 // not a franchise or chain location, no tool already showing jobs (Nearby Now etc.), not built on Jobber, Housecall Pro or
 // another builder that blocks custom code, site loads without a bot check.
-// Points (100): gallery 50 (a stale, stock or non-local gallery scores highest; no gallery at all 25; a fresh, local
-// gallery 0) · Google ads in the last 90 days 30 · site and reach 20 (modern site 8, stale © 4, Facebook/Instagram 4,
-// 20+ Google photos 4). +5 bonus for a Jobber/Housecall-style booking embed on a
-// site they own ("pays for software"). Tier A >= 70, B >= 50, else C.
-// Meta ads have no API for US commercial ads: each row carries an Ad Library link to check by hand while building the preview.
+// Points (100): ad spend 50 (Google ads in the last 90 days 30, active Facebook/Instagram ads 20) · gallery 25 (no gallery
+// 25; a weak, stale, stock, non-local, undated or unread gallery 15; one that clearly shows recent real work 0) · other
+// good signs 25 (Jobber/Housecall-style booking embed on a site they own 12, Facebook/Instagram links 8, 5+ Google
+// reviews in the last 60 days 5). Site age and design are not scored. Tier A >= 60, B >= 40, else C.
+// Meta ads: Meta's own API has no US commercial ads, so each business's active Facebook/Instagram ads are counted through
+// treg's Ad Library tool (treg.mjs, about $0.0012 each) into meta_ads_active. Each row also carries an Ad Library link.
+// Every paid lookup (reviews, Google ads, Meta ads) goes through treg (treg.mjs) and needs TREG_TOKEN in .env.
 //
 // Gallery freshness comes from dates written on the gallery page and the photos' own dates (photos.mjs: WordPress upload
 // paths, camera dates, Wayback first capture), then Claude looks at the top prospects' photos (vision.mjs). Each row also
 // carries a Google Lens link on the first gallery photo, for a by-hand reverse image search before a preview goes out.
 //
 // Writes {in}/prospects.csv (open in Google Sheets; best first) and {in}/scored.json. Lookups are cached for 14 days in
-// work/cache/, so a rerun after a tweak costs nothing. Per 100 businesses that pass the free checks: about $0.35
-// DataForSEO plus about $0.40 Claude (top 20), and 15 to 20 minutes, mostly waiting on reviews and the Wayback Machine.
+// work/cache/, so a rerun after a tweak costs nothing. Per 100 businesses that pass the free checks: about $0.33 treg
+// (reviews $0.015, Google ads $0.19, Meta ads $0.12) plus about $0.40 Claude (top 20), and about 10 minutes, mostly the
+// Wayback Machine.
 //
 // Usage: node prospect/score.mjs [--in work/pressure-washing-2026-12-14] [--limit 200] [--exclude sent.csv]
-//          [--no-reviews] [--no-ads] [--no-wayback] [--vision 20]
+//          [--no-reviews] [--no-ads] [--no-meta] [--no-wayback] [--vision 20]
+//   --no-meta     skip the Meta ads count
 //   --no-wayback  skip Wayback Machine photo dates (the slowest step, about 1 s a photo)
 //   --vision N    Claude checks the gallery photos of the top N (default 20, 0 = off; about $0.02 each)
 //   --exclude  a file with place_ids or domains already contacted (any text: CSV, one per line); those are skipped
@@ -28,7 +33,7 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from '
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { AREA_FACTS, NICHES, WORK, cliArgs, loadEnv, readJson, writeJson } from '../lib.mjs';
-import { adsFor, reviewsFor } from './dfs.mjs';
+import { adsFor, hasTreg, metaAdsFor, reviewsFor } from './treg.mjs';
 import { FRANCHISES, NOT_OWN_SITE, TRADE_FIT } from './signals.mjs';
 import { photoDates } from './photos.mjs';
 import { analyzeGallery, analyzeSite, fetchSite } from './site.mjs';
@@ -39,6 +44,8 @@ export const MIN_REVIEWS = 15;
 export const MIN_RATING = 4.3;
 /** Review velocity is pass/fail: at least this many Google reviews in the last 60 days. */
 export const MIN_REVIEWS_60D = 2;
+/** Google reviews in the last 60 days that count as strong recent reviews (+5). */
+export const STRONG_REVIEWS_60D = 5;
 
 /** "www.Acme.com" -> "acme.com"; null when the listing has no site or it is not the business's own (Facebook, Yelp...). */
 export function ownDomain(c) {
@@ -94,7 +101,8 @@ export function reviewStats(items, today = new Date()) {
 /**
  * Score one enriched prospect. `site` from analyzeSite, `rev` from reviewStats (null when not fetched), `ads` from adsFor
  * (null when not fetched), `gallery` from analyzeGallery on the gallery page plus `photoNewest`/`photoSource` from photos.mjs
- * (null when there is none or it did not load), `vision` from vision.mjs checkPhotos (null when not run).
+ * (null when there is none or it did not load), `vision` from vision.mjs checkPhotos (null when not run). `c.meta` is
+ * metaAdsFor's answer (null or absent when not fetched).
  * Returns { ruledOut } or { score, tier, parts, why }.
  */
 export function scoreProspect(c, site, rev, ads, gallery = null, vision = null, today = new Date()) {
@@ -104,48 +112,50 @@ export function scoreProspect(c, site, rev, ads, gallery = null, vision = null, 
   const parts = {};
   const why = [];
 
-  // The gallery (50): the bigger the gap between their work and their site, the higher.
+  // Ad spend (50): Google ads in the last 90 days 30, active Facebook/Instagram ads 20 (c.meta from metaAdsFor).
+  parts.googleAds = ads?.count > 0 ? 30 : 0;
+  parts.metaAds = c.meta?.count > 0 ? 20 : 0;
+  if (parts.googleAds) why.push('running Google ads');
+  else if (!ads) why.push('Google ads not checked');
+  if (parts.metaAds) why.push('running Facebook/Instagram ads');
+  else if (!c.meta) why.push('Facebook ads not checked');
+
+  // The gallery (25): only adds. 0 only when it clearly shows recent, local, real work.
   if (!site.gallery) {
     parts.gallery = 25;
     why.push(site.stockPhotos ? 'no gallery, stock photos' : 'no gallery');
   } else if (!gallery) {
-    parts.gallery = 30;
+    parts.gallery = 15;
     why.push('has a gallery (not read: check it)');
   } else {
     // Freshness: the newest of a date written on the page and the photos' own dates (upload path, camera, first archived).
     const fresh = newer(gallery.newestDate, gallery.photoNewest);
-    const stale = !fresh || today.getTime() - Date.parse(fresh) > 90 * DAY;
+    const stale = fresh && today.getTime() - Date.parse(fresh) > 90 * DAY;
     const stock = gallery.stockPhotos > 0 || vision?.looksStock;
-    parts.gallery = (stale ? 30 : 0) + (stock ? 10 : 0) + (gallery.localMentions ? 0 : 10);
-    if (vision?.showsRecentRealWork) parts.gallery = Math.min(parts.gallery, 10);
+    const recent = vision?.showsRecentRealWork || (fresh && !stale && !stock && gallery.localMentions > 0 && !vision?.looksOld);
+    parts.gallery = recent ? 0 : 15;
     const bits = [];
-    if (stale) bits.push(fresh ? `newest ${fresh.slice(0, 7)}${gallery.photoNewest === fresh && gallery.photoSource ? ` (${gallery.photoSource} date)` : ''}` : 'no dates found');
+    if (stale) bits.push(`newest ${fresh.slice(0, 7)}${gallery.photoNewest === fresh && gallery.photoSource ? ` (${gallery.photoSource} date)` : ''}`);
+    if (!fresh) bits.push('no dates found');
     if (stock) bits.push('stock photos');
     if (!gallery.localMentions) bits.push('no towns named');
-    why.push(bits.length ? `gallery: ${bits.join(', ')}` : 'gallery is fresh and local');
+    why.push(recent ? 'gallery shows recent real work' : `gallery: ${bits.join(', ') || 'weak'}`);
   }
   if (vision) why.push(`photo check: ${vision.note}`);
 
-  // Spending (30): Google ads in the last 90 days.
-  parts.ads = ads?.count > 0 ? 30 : 0;
-  if (parts.ads) why.push('running Google ads');
-  else if (!ads) why.push('ads not checked');
-
-  // Site and reach (20).
-  const modern = site.https && site.mobile;
-  parts.site = (modern ? 8 : 0) + (site.copyrightStale ? 4 : 0) + (site.facebook || site.instagram ? 4 : 0)
-    + (c.claimed !== false && (c.photos ?? 0) >= 20 ? 4 : 0);
-  why.push(`${modern ? 'modern' : 'dated'} ${site.builder === 'Custom/unknown' ? '' : `${site.builder} `}site${site.copyrightStale ? `, © ${site.copyrightYear}` : ''}`);
-
+  // Other good signs (25): pays for software (a booking embed on a site they own; Jobber/Housecall-built sites were ruled
+  // out above) 12, social links 8, strong recent reviews 5.
+  parts.software = site.fieldSoftware.length ? 12 : 0;
+  if (parts.software) why.push(`${site.fieldSoftware.join(', ')} booking embed`);
+  parts.social = site.facebook || site.instagram ? 8 : 0;
+  if (parts.social) why.push([site.facebook && 'Facebook', site.instagram && 'Instagram'].filter(Boolean).join(' and ') + ' linked');
+  parts.reviews = (rev?.last60 ?? 0) >= STRONG_REVIEWS_60D ? 5 : 0;
   if (rev) why.push(`${rev.last60} reviews in 60 days`);
   else why.push('reviews not checked');
-  // Pays for software (+5): a booking embed on a site they own. Sites built on Jobber/Housecall were ruled out above.
-  parts.bonus = site.fieldSoftware.length ? 5 : 0;
-  if (parts.bonus) why.push(`${site.fieldSoftware.join(', ')} booking embed`);
   if (site.customCode === 'check') why.push(`check ${site.builder} plan allows custom code`);
 
   const score = Math.min(100, Object.values(parts).reduce((x, y) => x + y, 0));
-  return { score, tier: score >= 70 ? 'A' : score >= 50 ? 'B' : 'C', parts, why: why.join('; ') };
+  return { score, tier: score >= 60 ? 'A' : score >= 40 ? 'B' : 'C', parts, why: why.join('; ') };
 }
 
 const newer = (a, b) => (!a ? b ?? null : !b ? a : a > b ? a : b);
@@ -164,7 +174,7 @@ export function ruleOutAfterLookup(site, rev) {
 // ---- output -------------------------------------------------------------------------------------------------------------
 
 export const COLUMNS = ['tier', 'score', 'name', 'trade', 'city', 'why', 'website', 'phone', 'rating', 'reviews', 'reviews_60d',
-  'google_ads_90d', 'builder', 'copyright', 'gallery', 'gallery_newest', 'photo_check', 'gallery_url', 'reverse_search', 'maps', 'google_ads_check', 'meta_ads_check', 'place_id', 'preview', 'ruled_out'];
+  'google_ads_90d', 'meta_ads_active', 'builder', 'copyright', 'gallery', 'gallery_newest', 'photo_check', 'gallery_url', 'reverse_search', 'maps', 'google_ads_check', 'meta_ads_check', 'place_id', 'preview', 'ruled_out'];
 
 /**
  * The next step for a tier A/B prospect: the preview command, when niches/{trade} has its example photos (the mockup
@@ -184,7 +194,7 @@ export function row(p) {
   return {
     tier: p.result.tier ?? '', score: p.result.score ?? '', name: p.name, trade: p.trade, city: p.city ?? '', why: p.result.why ?? '',
     website: p.url ?? (d ? `https://${d}` : ''), phone: p.phone ?? '', rating: p.rating ?? '', reviews: p.votes ?? '',
-    reviews_60d: p.rev?.last60 ?? '', google_ads_90d: p.ads ? p.ads.count : '', builder: p.site?.builder ?? '',
+    reviews_60d: p.rev?.last60 ?? '', google_ads_90d: p.ads ? p.ads.count : '', meta_ads_active: p.meta ? p.meta.count : '', builder: p.site?.builder ?? '',
     copyright: p.site?.copyrightYear ?? '', gallery: p.site ? (p.site.gallery ? 'yes' : 'no') : '',
     gallery_newest: [p.gallery?.newestDate, p.gallery?.photoNewest].filter(Boolean).sort().at(-1) ?? '',
     photo_check: p.vision ? p.vision.note : '', gallery_url: p.site?.galleryUrl ?? '',
@@ -227,6 +237,9 @@ function latestRun() {
 async function main() {
   loadEnv();
   const args = cliArgs();
+  if (!hasTreg() && !(args.has('--no-reviews') && args.has('--no-ads') && args.has('--no-meta'))) {
+    console.error('TREG_TOKEN not set (.env): reviews, Google ads and Meta ads go through treg. See README.'); process.exit(2);
+  }
   const dir = args.val('--in') ?? latestRun();
   if (!dir || !existsSync(join(dir, 'candidates.json'))) { console.error('No candidates.json: run prospect/pull.mjs first, or pass --in <folder>.'); process.exit(2); }
   const today = new Date();
@@ -265,11 +278,11 @@ async function main() {
   let cost = 0;
   let open = enrich.filter((p) => !ruleOutAfterLookup(p.site, null));
 
-  // Reviews (one batch, polled): velocity is pass/fail, so this runs before the paid ads lookups.
+  // Reviews (live, 6 at a time): velocity is pass/fail, so this runs before the paid ads lookups.
   if (!args.has('--no-reviews')) {
     const need = open.filter((p) => (p.rev = cached('reviews', p.place_id)) === undefined).map((p) => p.place_id);
     if (need.length) {
-      console.log(`fetching newest reviews for ${need.length} businesses (takes a few minutes)`);
+      console.log(`fetching newest reviews for ${need.length} businesses`);
       const r = await reviewsFor(need, { log: (m) => console.log(`  ${m}`) });
       cost += r.cost;
       for (const [place, v] of Object.entries(r.byPlace)) save('reviews', place, reviewStats(v.items, today));
@@ -316,6 +329,18 @@ async function main() {
     });
   }
 
+  // Meta ads (treg): 20 points when any are active.
+  if (!args.has('--no-meta')) {
+    await pool(open, 3, async (p) => {
+      const d = ownDomain(p);
+      let m = cached('meta-ads', d);
+      if (m === undefined) {
+        try { m = await metaAdsFor(d); cost += m.cost; save('meta-ads', d, m); } catch (e) { console.log(`  Meta ads for ${d}: ${e.message}`); m = null; }
+      }
+      p.meta = m;
+    });
+  }
+
   const score = (p) => { p.result = scoreProspect(p, p.site, p.rev ?? null, p.ads ?? null, p.gallery ?? null, p.vision ?? null, today); };
   enrich.forEach(score);
 
@@ -339,7 +364,7 @@ async function main() {
 
   const tiers = { A: 0, B: 0, C: 0 };
   for (const p of prospects) if (p.result.tier) tiers[p.result.tier]++;
-  console.log(`\nTier A ${tiers.A} · B ${tiers.B} · C ${tiers.C} · ruled out ${prospects.length - tiers.A - tiers.B - tiers.C}  (DataForSEO + Claude cost $${cost.toFixed(3)})`);
+  console.log(`\nTier A ${tiers.A} · B ${tiers.B} · C ${tiers.C} · ruled out ${prospects.length - tiers.A - tiers.B - tiers.C}  (treg + Claude cost $${cost.toFixed(3)})`);
   for (const p of prospects.filter((x) => x.result.tier).sort((a, b) => b.result.score - a.result.score).slice(0, 16)) {
     console.log(`  ${p.result.tier} ${String(p.result.score).padStart(3)}  ${p.name} (${p.city}): ${p.result.why}`);
   }

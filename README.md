@@ -11,7 +11,7 @@ Nothing here writes to the product: no customer record, no upload. The product r
 
 ```
 npm install
-cp .env.example .env        # DataForSEO login; ANTHROPIC_API_KEY or `ant auth login` for the photo check
+cp .env.example .env        # TREG_TOKEN (treg team token); ANTHROPIC_API_KEY or `ant auth login` for the photo check
 npm test                    # no network
 
 npx playwright-core install chromium   # once, for the preview (or set PLAYWRIGHT_CHROMIUM)
@@ -37,7 +37,7 @@ Hardscaping (patios, pavers, retaining walls, walkways, fire pits, outdoor kitch
 ### `score` flags
 - `--exclude <file>`: skip any place_id or domain in that file (for example, a CSV of previews already sent).
 - `--limit N`: score only the N busiest businesses.
-- `--no-reviews`, `--no-ads`: skip those lookups.
+- `--no-reviews`, `--no-ads`, `--no-meta`: skip those lookups.
 - `--no-wayback`: skip the Wayback Machine photo dates, which are the slowest step.
 - `--vision N`: Claude checks the gallery photos of the top N (default 20, `0` turns it off).
 
@@ -52,17 +52,16 @@ Hardscaping (patios, pavers, retaining walls, walkways, fire pits, outdoor kitch
 - Its site isn't built on Jobber, Housecall Pro or another builder that blocks custom code.
 - Its site loads without a bot check.
 
-**Points (100):**
-- **Gallery: 50.**
-  - A stale gallery (nothing dated in the last 90 days) gets 30.
-  - It gets 10 more for stock photos, and 10 more if it names no local towns.
+**Points (100):** ad spend matters most, and an unclear gallery never holds back a business that's spending on ads.
+- **Ad spend: 50.** Google ads in the last 90 days get 30, and active Facebook or Instagram ads get 20.
+- **Gallery: 25.** It only adds points.
   - No gallery at all gets 25.
-  - A fresh, local gallery gets 0.
-- **Google ads in the last 90 days: 30.**
-- **Site and reach: 20.** A modern site gets 8, an old copyright year 4, Facebook or Instagram links 4, and 20 or more Google photos 4.
-- **Bonus: 5** for a Jobber or Housecall booking button on a site they own ("pays for software").
+  - A weak, stale, stock, undated or unread gallery, or one that names no local towns, gets 15.
+  - A gallery that clearly shows recent real work gets 0: dated in the last 90 days, local and not stock, or Claude's photo check says so.
+- **Other good signs: 25.** A Jobber or Housecall booking button on a site they own gets 12, Facebook or Instagram links 8, and 5 or more Google reviews in the last 60 days 5.
+- Site age and design aren't scored.
 
-**Tiers:** A is 70 or more, B is 50 or more, and everything else is C.
+**Tiers:** A is 60 or more, B is 40 or more, and everything else is C. A business running Google and Facebook ads (50) reaches A with any gallery that isn't clearly current, a booking button, or social links plus strong reviews.
 
 **How the gallery's freshness is judged.** The tool takes the newest of these dates:
 - Dates written on the gallery page.
@@ -74,19 +73,23 @@ Hardscaping (patios, pavers, retaining walls, walkways, fire pits, outdoor kitch
 A photo with no date counts as unknown, not stale.
 
 **Claude photo check** (`prospect/vision.mjs`, Sonnet 5.5): Claude looks at up to 6 photos from each top prospect's gallery.
-- If it says the photos look like stock, the gallery gets 10 more points.
-- If it says the gallery already shows recent real work, the gallery is capped at 10 points.
+- If it says the gallery already shows recent real work, the gallery gets 0.
+- If it says the photos look old or stock, a recently dated gallery still gets 15.
+
+**Data provider:** every paid lookup goes through [treg](https://treg.to) (`prospect/treg.mjs`), on one prepaid balance and one `TREG_TOKEN`. Maps listings, the preview's place lookup and Google reviews come from Litescrape, Google ads from ScrapeCreators (Ads Transparency Center), Facebook/Instagram ads from treg's routed Ad Library tool. Litescrape's Maps rows have no Google photo count, so photos aren't scored.
+
+**Facebook and Instagram ads:** Meta's own API doesn't cover US commercial ads, so `score` counts each business's active ads through treg's Ad Library tool (`treg.meta-ads.library.advertiser`, by website domain) into the `meta_ads_active` column. Any active ads are worth 20 points.
 
 **Checked by hand while you build the preview:**
-- Meta ads (Meta's API doesn't cover US commercial ads).
+- Meta ads, when `meta_ads_active` is empty (the `meta_ads_check` link).
 - A reverse image search, using the Google Lens link in each row.
 
 ## Cost and time
 
 These are estimates and haven't been measured yet. For every 100 businesses that pass the free checks:
-- DataForSEO costs about $0.35 (reviews and Google ads), plus about $0.002 per city for the Maps pull.
+- treg costs about $0.33: reviews $0.015, Google ads $0.19 (charged even when there are none), Facebook ads $0.12. The Maps pull is about $0.00075 per city and keyword.
 - The Claude check on the top 20 costs about $0.40.
-- A full run takes about 15 to 20 minutes, mostly waiting on Google reviews and the Wayback Machine.
+- A full run takes about 10 minutes, mostly the Wayback Machine.
 
 Lookups are cached in `work/cache/` for 14 days, so a rerun after a tweak is free.
 
@@ -108,12 +111,12 @@ Which trades can get a preview: a trade needs a folder in `niches/` with `starte
 
 | Path | What |
 |---|---|
-| `prospect/pull.mjs` | Google Maps listings per trade across the metro (DataForSEO) |
+| `prospect/pull.mjs` | Google Maps listings per trade across the metro (treg / Litescrape) |
 | `prospect/score.mjs` | Pass/fail checks, lookups, scoring, CSV |
 | `prospect/site.mjs` | Reads a homepage and a gallery page |
 | `prospect/photos.mjs` | Photo dates: WordPress path, camera date, Wayback first capture |
 | `prospect/vision.mjs` | Claude's photo check |
-| `prospect/dfs.mjs` | DataForSEO calls (Maps, reviews, Google ads) |
+| `prospect/treg.mjs` | Every paid lookup through treg: Maps, place lookup, reviews, Google ads, Facebook ads |
 | `prospect/signals.mjs` | The lists: trades, franchises, competitor tools, builders, field software, JUSTNOW niches |
 | `data/atlanta-areas.json` | Metro Atlanta cities and neighborhoods (copied from the widget repo) |
 | `preview/prepare.mjs` | A prospect's widget.json, from its scored row |

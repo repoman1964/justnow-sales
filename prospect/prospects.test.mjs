@@ -81,34 +81,45 @@ test('gallery page: stale, stock and towns named', () => {
     photoUrls: ['https://acme.com/a.jpg', 'https://images.pexels.com/b.jpg'] });
 });
 
-test('scoring: a stale gallery plus ads is tier A, no gallery and no ads is C, a fresh local gallery scores 0 for the gallery', () => {
-  const c = { name: 'Acme', rating: 4.8, votes: 120, photos: 80, claimed: true };
+test('scoring: ad spend leads, an unclear gallery adds 15, a gallery showing recent local work adds 0', () => {
+  const c = { name: 'Acme', rating: 4.8, votes: 120 };
   const busy = { last60: 6, newestDays: 3, replyShare: 0.5 };
   const withGallery = analyzeSite(page('<a href="/gallery">Gallery</a><a href="https://instagram.com/a">ig</a><p>© 2022</p><link href="/wp-content/x.css">'), 'https://a.com', TODAY);
   assert.equal(withGallery.galleryUrl, 'https://a.com/gallery');
-  const stale = { images: 20, stockPhotos: 3, newestDate: null, recentDated: false, localMentions: 0 };
-  const hot = scoreProspect(c, withGallery, busy, { count: 4 }, stale, null, TODAY);
-  assert.equal(hot.score, 100);
+  const undated = { images: 20, stockPhotos: 3, newestDate: null, recentDated: false, localMentions: 0 };
+  const hot = scoreProspect({ ...c, meta: { count: 3 } }, withGallery, busy, { count: 4 }, undated, null, TODAY);
+  assert.deepEqual(hot.parts, { googleAds: 30, metaAds: 20, gallery: 15, software: 0, social: 8, reviews: 5 });
+  assert.equal(hot.score, 78);
   assert.equal(hot.tier, 'A');
-  assert.match(hot.why, /gallery: no dates found, stock photos, no towns named; running Google ads/);
+  assert.match(hot.why, /running Google ads; running Facebook\/Instagram ads; gallery: no dates found, stock photos, no towns named/);
+
+  // Spending on both kinds of ads is tier A even with a gallery that already shows recent work.
+  const freshLocal = { images: 30, stockPhotos: 0, newestDate: '2026-12-01', localMentions: 4 };
+  const spender = scoreProspect({ ...c, meta: { count: 1 } }, withGallery, { last60: 2, newestDays: 3, replyShare: 0 }, { count: 2 }, freshLocal, null, TODAY);
+  assert.equal(spender.parts.gallery, 0);
+  assert.equal(spender.score, 58); // Google 30 + Facebook 20 + social 8: tier B
+  assert.match(spender.why, /gallery shows recent real work/);
+  const spenderWithGallery = scoreProspect({ ...c, meta: { count: 1 } }, withGallery, busy, { count: 2 }, freshLocal, null, TODAY);
+  assert.equal(spenderWithGallery.tier, 'A'); // 30 + 20 + 8 + 5
 
   const noGallery = analyzeSite(page('<p>© 2026</p>'), 'https://b.com', TODAY);
-  const quiet = scoreProspect(c, noGallery, busy, { count: 0 }, null, null, TODAY);
+  const quiet = scoreProspect(c, noGallery, { last60: 2, newestDays: 3, replyShare: 0 }, { count: 0 }, null, null, TODAY);
   assert.equal(quiet.parts.gallery, 25);
+  assert.equal(quiet.score, 25);
   assert.equal(quiet.tier, 'C');
-  assert.equal(scoreProspect(c, noGallery, busy, { count: 2 }, null, null, TODAY).score, 67); // no gallery + ads: 25 + 30 + modern 8 + photos 4
-
-  const fresh = scoreProspect(c, withGallery, busy, { count: 0 }, { images: 30, stockPhotos: 0, newestDate: '2026-12-01', localMentions: 4 }, null, TODAY);
-  assert.equal(fresh.parts.gallery, 0);
-  assert.match(fresh.why, /gallery is fresh and local/);
+  assert.match(quiet.why, /Facebook ads not checked/);
+  const googleOnly = scoreProspect({ ...c, meta: { count: 0 } }, noGallery, busy, { count: 2 }, null, null, TODAY);
+  assert.equal(googleOnly.score, 60); // Google 30 + no gallery 25 + reviews 5
+  assert.equal(googleOnly.tier, 'A');
+  assert.equal(scoreProspect(c, withGallery, busy, { count: 2 }, null, null, TODAY).parts.gallery, 15); // gallery not read
 });
 
-test('pass/fail: review velocity, stale reviews, Jobber- or Housecall-built sites; a Jobber embed on WordPress gets +5', () => {
+test('pass/fail: review velocity, stale reviews, Jobber- or Housecall-built sites; a Jobber embed on WordPress gets 12', () => {
   const c = { name: 'Acme', rating: 4.8, votes: 120 };
   const wp = analyzeSite(page('<link href="/wp-content/x.css"><iframe src="https://clienthub.getjobber.com/client_hubs/x/public/work_request/new"></iframe>'), 'https://a.com', TODAY);
   assert.equal(wp.builder, 'WordPress');
   const r = scoreProspect(c, wp, { last60: 3, newestDays: 2, replyShare: 0 }, { count: 0 });
-  assert.equal(r.parts.bonus, 5);
+  assert.equal(r.parts.software, 12);
   assert.match(r.why, /Jobber booking embed/);
 
   assert.match(scoreProspect(c, wp, { last60: 1, newestDays: 20, replyShare: 0 }, null).ruledOut, /1 reviews in 60 days \(needs 2\)/);
@@ -132,7 +143,7 @@ test('CSV puts the best first, quotes commas, and carries the check links', () =
 
 test('merge keeps one entry per place and remembers every city it showed up in', () => {
   const by = {};
-  assert.equal(merge(by, [{ place_id: 'p1', title: 'A', rating: { value: 4.9, votes_count: 50 } }, { place_id: 'd', is_directory_item: true }], 'pw', 'Decatur'), 1);
+  assert.equal(merge(by, [{ place_id: 'p1', title: 'A', rating: 4.9, votes: 50 }, { title: 'no place id' }], 'pw', 'Decatur'), 1);
   assert.equal(merge(by, [{ place_id: 'p1', title: 'A' }], 'pw', 'Tucker'), 0);
   assert.deepEqual(by.p1.searchedIn, ['Decatur', 'Tucker']);
   assert.equal(by.p1.votes, 50);
@@ -164,19 +175,21 @@ test('photo dates: WordPress paths win, camera dates next, Wayback only without 
 });
 
 test('photo dates and the Claude photo check feed the gallery score', () => {
-  const c = { name: 'Acme', rating: 4.8, votes: 120, photos: 80, claimed: true };
+  const c = { name: 'Acme', rating: 4.8, votes: 120 };
   const site = analyzeSite(page('<a href="/gallery">Gallery</a>'), 'https://a.com', TODAY);
   const g = { images: 20, stockPhotos: 0, newestDate: null, localMentions: 2 };
   const busy = { last60: 4, newestDays: 3, replyShare: 0 };
-  // A recent photo date makes the gallery fresh even with no date written on the page.
+  // A recent photo date and towns named make the gallery fresh (0) even with no date written on the page.
   assert.equal(scoreProspect(c, site, busy, null, { ...g, photoNewest: '2026-11-20', photoSource: 'camera' }, null, TODAY).parts.gallery, 0);
   const old = scoreProspect(c, site, busy, null, { ...g, photoNewest: '2021-05-01', photoSource: 'wordpress' }, null, TODAY);
-  assert.equal(old.parts.gallery, 30);
+  assert.equal(old.parts.gallery, 15);
   assert.match(old.why, /gallery: newest 2021-05 \(wordpress date\)/);
-  // Claude says the photos look stock: +10. Claude says it already shows recent real work: capped at 10.
-  assert.equal(scoreProspect(c, site, busy, null, g, { looksStock: true, note: 'Stock images.' }, TODAY).parts.gallery, 40);
-  const good = scoreProspect(c, site, busy, null, g, { looksStock: false, showsRecentRealWork: true, note: 'Plenty of recent jobs.' }, TODAY);
-  assert.equal(good.parts.gallery, 10);
+  // Undated, stock or old-looking: 15. Recent photos that Claude says look old: 15. Claude says recent real work: 0.
+  assert.equal(scoreProspect(c, site, busy, null, g, null, TODAY).parts.gallery, 15);
+  assert.equal(scoreProspect(c, site, busy, null, { ...g, photoNewest: '2026-11-20' }, { looksOld: true, note: 'Old photos.' }, TODAY).parts.gallery, 15);
+  assert.equal(scoreProspect(c, site, busy, null, g, { looksStock: true, note: 'Stock images.' }, TODAY).parts.gallery, 15);
+  const good = scoreProspect(c, site, busy, null, { ...g, localMentions: 0 }, { looksStock: false, showsRecentRealWork: true, note: 'Plenty of recent jobs.' }, TODAY);
+  assert.equal(good.parts.gallery, 0);
   assert.match(good.why, /photo check: Plenty of recent jobs\./);
 });
 
