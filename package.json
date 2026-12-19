@@ -7,7 +7,7 @@
     "test": "node --test prospect/*.test.mjs preview/*.test.mjs",
     "pull": "node prospect/pull.mjs",
     "score": "node prospect/score.mjs",
-    "prepare": "node preview/prepare.mjs",
+    "preview:prepare": "node preview/prepare.mjs",
     "brand": "node preview/brand.mjs",
     "mockup": "node preview/mockup.mjs"
   },
