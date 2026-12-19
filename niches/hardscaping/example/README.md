@@ -1,6 +1,6 @@
 # Hardscaping example jobs (slot)
 
-widget/mockup.mjs refuses this niche until it has real example job photos: it never fills cards with grey boxes.
+preview/mockup.mjs refuses this niche until it has real example job photos: it never fills cards with grey boxes.
 
 To fill the slot, add `jobs.json` here in the same shape as `niches/pressure-washing/example/jobs.json`, plus the photos
 in `../images/` as `.webp` (before/after pairs where possible). Lead with the high-ticket jobs, since the mockup shows the
