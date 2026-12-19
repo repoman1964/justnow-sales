@@ -22,9 +22,8 @@ test('placeRow maps a Litescrape Maps row to the fields pull and prepare use', (
   assert.deepEqual(placeRow(row(1)), {
     place_id: 'p1', cid: '1', title: 'Biz 1', category: 'Pressure washing service', categories: ['Pressure washing service', 'Gutter cleaning service'],
     url: 'https://www.acme.com/', domain: 'acme.com', phone: '(404) 555-0100', address: '12 Main St, Decatur, GA 30030', city: 'Decatur',
-    latitude: 33.7, longitude: -84.3, rating: 4.8, votes: 61, photos: null, claimed: null,
+    latitude: 33.7, longitude: -84.3, rating: 4.8, votes: 61,
   });
-  assert.equal(placeRow({ title: 'x', unclaimed_listing: true }).claimed, false);
   assert.equal(cityOf('Atlanta, GA'), null);
 });
 

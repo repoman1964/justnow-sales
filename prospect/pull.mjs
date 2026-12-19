@@ -29,8 +29,6 @@ export function candidate(item, trade, city) {
     lng: item.longitude ?? null,
     rating: item.rating ?? null,
     votes: item.votes ?? 0,
-    photos: item.photos ?? null,
-    claimed: item.claimed ?? null,
     searchedIn: [city],
   };
 }

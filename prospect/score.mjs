@@ -1,14 +1,16 @@
 // The JUSTNOW prospecting tool, step 2: rule out the wrong businesses, enrich the rest (homepage, gallery page, newest Google reviews,
 // Google ads) and score them out of 100, so each morning's ~16 previews go to the best fits. We want a business that is
-// clearly busy and spending, whose website does not show its recent, local work. Weights set by Jose 2026-12-14.
+// clearly busy and spending, whose website does not show its recent, local work. Weights set by Jose 2026-12-14; gallery
+// cut back and Google photos dropped 2026-12-19 (we can't judge a gallery's age well, and treg's Maps rows have no photo count).
 //
 // Pass/fail (no score): own website, 15+ Google reviews, rating 4.3+, review velocity (2+ reviews in the last 60 days),
 // not a franchise or chain location, no tool already showing jobs (Nearby Now etc.), not built on Jobber, Housecall Pro or
 // another builder that blocks custom code, site loads without a bot check.
-// Points (100): gallery 50 (a stale, stock or non-local gallery scores highest; no gallery at all 25; a fresh, local
-// gallery 0) · Google ads in the last 90 days 30 · site and reach 20 (modern site 8, stale © 4, Facebook/Instagram 4,
-// 20+ Google photos 4). +5 bonus for a Jobber/Housecall-style booking embed on a
-// site they own ("pays for software"). Tier A >= 70, B >= 50, else C.
+// Points (100): Google ads in the last 90 days 40 · gallery 35 (age 15: dated over 90 days 15, undated 8 unless Claude
+// says the photos look old (15) or recent (0), dated in the last 90 days 0; stock photos 10; no towns named 10; no gallery
+// at all 20; gallery not read 12; Claude says it already shows recent real work: capped at 5) · site and reach 25 (modern
+// site 10, stale © 7, Facebook/Instagram 8). +5 bonus for a Jobber/Housecall-style booking embed on a site they own
+// ("pays for software"). Tier A >= 70, B >= 50, else C, so ads and site alone (65) top out at B.
 // Meta ads: Meta's own API has no US commercial ads, so each business's active Facebook/Instagram ads are counted through
 // treg's Ad Library tool (treg.mjs, about $0.0012 each) into meta_ads_active. It is shown, not scored. Each row also
 // carries an Ad Library link to check by hand.
@@ -109,20 +111,23 @@ export function scoreProspect(c, site, rev, ads, gallery = null, vision = null, 
   const parts = {};
   const why = [];
 
-  // The gallery (50): the bigger the gap between their work and their site, the higher.
+  // The gallery (35): the bigger the gap between their work and their site, the higher. Its age carries little weight
+  // (15), because a gallery's dates are often missing or wrong.
   if (!site.gallery) {
-    parts.gallery = 25;
+    parts.gallery = 20;
     why.push(site.stockPhotos ? 'no gallery, stock photos' : 'no gallery');
   } else if (!gallery) {
-    parts.gallery = 30;
+    parts.gallery = 12;
     why.push('has a gallery (not read: check it)');
   } else {
     // Freshness: the newest of a date written on the page and the photos' own dates (upload path, camera, first archived).
     const fresh = newer(gallery.newestDate, gallery.photoNewest);
     const stale = !fresh || today.getTime() - Date.parse(fresh) > 90 * DAY;
+    // Undated: half, then Claude's look at the photos moves it (old 15, recent real work 0).
+    const age = fresh ? (stale ? 15 : 0) : vision?.showsRecentRealWork ? 0 : vision?.looksOld ? 15 : 8;
     const stock = gallery.stockPhotos > 0 || vision?.looksStock;
-    parts.gallery = (stale ? 30 : 0) + (stock ? 10 : 0) + (gallery.localMentions ? 0 : 10);
-    if (vision?.showsRecentRealWork) parts.gallery = Math.min(parts.gallery, 10);
+    parts.gallery = age + (stock ? 10 : 0) + (gallery.localMentions ? 0 : 10);
+    if (vision?.showsRecentRealWork) parts.gallery = Math.min(parts.gallery, 5);
     const bits = [];
     if (stale) bits.push(fresh ? `newest ${fresh.slice(0, 7)}${gallery.photoNewest === fresh && gallery.photoSource ? ` (${gallery.photoSource} date)` : ''}` : 'no dates found');
     if (stock) bits.push('stock photos');
@@ -131,15 +136,14 @@ export function scoreProspect(c, site, rev, ads, gallery = null, vision = null, 
   }
   if (vision) why.push(`photo check: ${vision.note}`);
 
-  // Spending (30): Google ads in the last 90 days.
-  parts.ads = ads?.count > 0 ? 30 : 0;
+  // Spending (40): Google ads in the last 90 days.
+  parts.ads = ads?.count > 0 ? 40 : 0;
   if (parts.ads) why.push('running Google ads');
   else if (!ads) why.push('ads not checked');
 
-  // Site and reach (20).
+  // Site and reach (25).
   const modern = site.https && site.mobile;
-  parts.site = (modern ? 8 : 0) + (site.copyrightStale ? 4 : 0) + (site.facebook || site.instagram ? 4 : 0)
-    + (c.claimed !== false && (c.photos ?? 0) >= 20 ? 4 : 0);
+  parts.site = (modern ? 10 : 0) + (site.copyrightStale ? 7 : 0) + (site.facebook || site.instagram ? 8 : 0);
   why.push(`${modern ? 'modern' : 'dated'} ${site.builder === 'Custom/unknown' ? '' : `${site.builder} `}site${site.copyrightStale ? `, © ${site.copyrightYear}` : ''}`);
 
   if (rev) why.push(`${rev.last60} reviews in 60 days`);

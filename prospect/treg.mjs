@@ -52,8 +52,6 @@ export function placeRow(r) {
     longitude: r.gps_coordinates?.longitude ?? null,
     rating: r.rating ?? null,
     votes: r.reviews ?? 0,
-    photos: r.photos_count ?? r.total_photos ?? null,
-    claimed: r.unclaimed_listing === true ? false : null,
   };
 }
 

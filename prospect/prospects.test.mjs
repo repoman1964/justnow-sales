@@ -82,21 +82,22 @@ test('gallery page: stale, stock and towns named', () => {
 });
 
 test('scoring: a stale gallery plus ads is tier A, no gallery and no ads is C, a fresh local gallery scores 0 for the gallery', () => {
-  const c = { name: 'Acme', rating: 4.8, votes: 120, photos: 80, claimed: true };
+  const c = { name: 'Acme', rating: 4.8, votes: 120 };
   const busy = { last60: 6, newestDays: 3, replyShare: 0.5 };
   const withGallery = analyzeSite(page('<a href="/gallery">Gallery</a><a href="https://instagram.com/a">ig</a><p>© 2022</p><link href="/wp-content/x.css">'), 'https://a.com', TODAY);
   assert.equal(withGallery.galleryUrl, 'https://a.com/gallery');
   const stale = { images: 20, stockPhotos: 3, newestDate: null, recentDated: false, localMentions: 0 };
   const hot = scoreProspect(c, withGallery, busy, { count: 4 }, stale, null, TODAY);
-  assert.equal(hot.score, 100);
+  assert.equal(hot.score, 93); // ads 40 + gallery 28 (undated 8, stock 10, no towns 10) + site 25 (modern 10, © 7, Instagram 8)
+  assert.deepEqual(hot.parts, { gallery: 28, ads: 40, site: 25, bonus: 0 });
   assert.equal(hot.tier, 'A');
   assert.match(hot.why, /gallery: no dates found, stock photos, no towns named; running Google ads/);
 
   const noGallery = analyzeSite(page('<p>© 2026</p>'), 'https://b.com', TODAY);
   const quiet = scoreProspect(c, noGallery, busy, { count: 0 }, null, null, TODAY);
-  assert.equal(quiet.parts.gallery, 25);
+  assert.equal(quiet.parts.gallery, 20);
   assert.equal(quiet.tier, 'C');
-  assert.equal(scoreProspect(c, noGallery, busy, { count: 2 }, null, null, TODAY).score, 67); // no gallery + ads: 25 + 30 + modern 8 + photos 4
+  assert.equal(scoreProspect(c, noGallery, busy, { count: 2 }, null, null, TODAY).score, 70); // no gallery + ads: 20 + 40 + modern 10
 
   const fresh = scoreProspect(c, withGallery, busy, { count: 0 }, { images: 30, stockPhotos: 0, newestDate: '2026-12-01', localMentions: 4 }, null, TODAY);
   assert.equal(fresh.parts.gallery, 0);
@@ -164,19 +165,21 @@ test('photo dates: WordPress paths win, camera dates next, Wayback only without 
 });
 
 test('photo dates and the Claude photo check feed the gallery score', () => {
-  const c = { name: 'Acme', rating: 4.8, votes: 120, photos: 80, claimed: true };
+  const c = { name: 'Acme', rating: 4.8, votes: 120 };
   const site = analyzeSite(page('<a href="/gallery">Gallery</a>'), 'https://a.com', TODAY);
   const g = { images: 20, stockPhotos: 0, newestDate: null, localMentions: 2 };
   const busy = { last60: 4, newestDays: 3, replyShare: 0 };
   // A recent photo date makes the gallery fresh even with no date written on the page.
   assert.equal(scoreProspect(c, site, busy, null, { ...g, photoNewest: '2026-11-20', photoSource: 'camera' }, null, TODAY).parts.gallery, 0);
   const old = scoreProspect(c, site, busy, null, { ...g, photoNewest: '2021-05-01', photoSource: 'wordpress' }, null, TODAY);
-  assert.equal(old.parts.gallery, 30);
+  assert.equal(old.parts.gallery, 15);
   assert.match(old.why, /gallery: newest 2021-05 \(wordpress date\)/);
-  // Claude says the photos look stock: +10. Claude says it already shows recent real work: capped at 10.
-  assert.equal(scoreProspect(c, site, busy, null, g, { looksStock: true, note: 'Stock images.' }, TODAY).parts.gallery, 40);
-  const good = scoreProspect(c, site, busy, null, g, { looksStock: false, showsRecentRealWork: true, note: 'Plenty of recent jobs.' }, TODAY);
-  assert.equal(good.parts.gallery, 10);
+  // Undated: 8 for age. Claude says the photos look old: 15; stock: +10; already shows recent real work: age 0, capped at 5.
+  assert.equal(scoreProspect(c, site, busy, null, g, null, TODAY).parts.gallery, 8);
+  assert.equal(scoreProspect(c, site, busy, null, g, { looksOld: true, note: 'Old photos.' }, TODAY).parts.gallery, 15);
+  assert.equal(scoreProspect(c, site, busy, null, g, { looksStock: true, note: 'Stock images.' }, TODAY).parts.gallery, 18);
+  const good = scoreProspect(c, site, busy, null, { ...g, localMentions: 0 }, { looksStock: false, showsRecentRealWork: true, note: 'Plenty of recent jobs.' }, TODAY);
+  assert.equal(good.parts.gallery, 5);
   assert.match(good.why, /photo check: Plenty of recent jobs\./);
 });
 

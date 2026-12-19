@@ -53,16 +53,15 @@ Hardscaping (patios, pavers, retaining walls, walkways, fire pits, outdoor kitch
 - Its site loads without a bot check.
 
 **Points (100):**
-- **Gallery: 50.**
-  - A stale gallery (nothing dated in the last 90 days) gets 30.
+- **Google ads in the last 90 days: 40.**
+- **Gallery: 35.** A gallery's age gets little weight, because we can't judge it well.
+  - Age, up to 15: dated more than 90 days ago 15, dated in the last 90 days 0. A gallery with no dates gets 8, and Claude's photo check moves that to 15 if the photos look old or to 0 if they show recent real work.
   - It gets 10 more for stock photos, and 10 more if it names no local towns.
-  - No gallery at all gets 25.
-  - A fresh, local gallery gets 0.
-- **Google ads in the last 90 days: 30.**
-- **Site and reach: 20.** A modern site gets 8, an old copyright year 4, Facebook or Instagram links 4, and 20 or more Google photos 4.
+  - No gallery at all gets 20. A gallery the tool couldn't read gets 12.
+- **Site and reach: 25.** A modern site gets 10, an old copyright year 7, and Facebook or Instagram links 8.
 - **Bonus: 5** for a Jobber or Housecall booking button on a site they own ("pays for software").
 
-**Tiers:** A is 70 or more, B is 50 or more, and everything else is C.
+**Tiers:** A is 70 or more, B is 50 or more, and everything else is C. Ads and site alone top out at 65, so tier A also needs some gallery points.
 
 **How the gallery's freshness is judged.** The tool takes the newest of these dates:
 - Dates written on the gallery page.
@@ -75,9 +74,10 @@ A photo with no date counts as unknown, not stale.
 
 **Claude photo check** (`prospect/vision.mjs`, Sonnet 5.5): Claude looks at up to 6 photos from each top prospect's gallery.
 - If it says the photos look like stock, the gallery gets 10 more points.
-- If it says the gallery already shows recent real work, the gallery is capped at 10 points.
+- For a gallery with no dates, it sets the age points: 15 if the photos look old, 0 if they show recent real work.
+- If it says the gallery already shows recent real work, the gallery is capped at 5 points.
 
-**Data provider:** every paid lookup goes through [treg](https://treg.to) (`prospect/treg.mjs`), on one prepaid balance and one `TREG_TOKEN`. Maps listings, the preview's place lookup and Google reviews come from Litescrape, Google ads from ScrapeCreators (Ads Transparency Center), Facebook/Instagram ads from treg's routed Ad Library tool. Litescrape's Maps rows don't seem to carry a Google photo count or a claimed flag, so the "20+ Google photos" 4 points usually read 0.
+**Data provider:** every paid lookup goes through [treg](https://treg.to) (`prospect/treg.mjs`), on one prepaid balance and one `TREG_TOKEN`. Maps listings, the preview's place lookup and Google reviews come from Litescrape, Google ads from ScrapeCreators (Ads Transparency Center), Facebook/Instagram ads from treg's routed Ad Library tool. Litescrape's Maps rows have no Google photo count, so photos aren't scored.
 
 **Facebook and Instagram ads:** Meta's own API doesn't cover US commercial ads, so `score` counts each business's active ads through treg's Ad Library tool (`treg.meta-ads.library.advertiser`, by website domain) into the `meta_ads_active` column. It's shown, not scored.
 
