@@ -6,7 +6,7 @@
 // Pass/fail (no score): own website, 15+ Google reviews, rating 4.3+, review velocity (2+ reviews in the last 60 days),
 // not a franchise or chain location, no tool already showing jobs (Nearby Now etc.), not built on Jobber, Housecall Pro or
 // another builder that blocks custom code, site loads without a bot check.
-// Points (100): ad spend 50 (Google ads in the last 90 days 30, active Facebook/Instagram ads 20) · gallery 25 (no gallery
+// Points (100): ad spend 50 (Google ads in the last 90 days or active Facebook/Instagram ads 35, both 50) · gallery 25 (no gallery
 // 25; a weak, stale, stock, non-local, undated or unread gallery 15; one that clearly shows recent real work 0) · other
 // good signs 25 (Jobber/Housecall-style booking embed on a site they own 12, Facebook/Instagram links 8, 5+ Google
 // reviews in the last 60 days 5). Site age and design are not scored. Tier A >= 60, B >= 40, else C.
@@ -112,12 +112,14 @@ export function scoreProspect(c, site, rev, ads, gallery = null, vision = null, 
   const parts = {};
   const why = [];
 
-  // Ad spend (50): Google ads in the last 90 days 30, active Facebook/Instagram ads 20 (c.meta from metaAdsFor).
-  parts.googleAds = ads?.count > 0 ? 30 : 0;
-  parts.metaAds = c.meta?.count > 0 ? 20 : 0;
-  if (parts.googleAds) why.push('running Google ads');
+  // Ad spend (50): Google ads in the last 90 days or active Facebook/Instagram ads (c.meta from metaAdsFor) count the
+  // same, 35 for either; both 50.
+  const google = ads?.count > 0;
+  const meta = c.meta?.count > 0;
+  parts.ads = google && meta ? 50 : google || meta ? 35 : 0;
+  if (google) why.push('running Google ads');
   else if (!ads) why.push('Google ads not checked');
-  if (parts.metaAds) why.push('running Facebook/Instagram ads');
+  if (meta) why.push('running Facebook/Instagram ads');
   else if (!c.meta) why.push('Facebook ads not checked');
 
   // The gallery (25): only adds. 0 only when it clearly shows recent, local, real work.
@@ -329,7 +331,7 @@ async function main() {
     });
   }
 
-  // Meta ads (treg): 20 points when any are active.
+  // Meta ads (treg): count the same as Google ads in the score.
   if (!args.has('--no-meta')) {
     await pool(open, 3, async (p) => {
       const d = ownDomain(p);

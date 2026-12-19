@@ -88,7 +88,7 @@ test('scoring: ad spend leads, an unclear gallery adds 15, a gallery showing rec
   assert.equal(withGallery.galleryUrl, 'https://a.com/gallery');
   const undated = { images: 20, stockPhotos: 3, newestDate: null, recentDated: false, localMentions: 0 };
   const hot = scoreProspect({ ...c, meta: { count: 3 } }, withGallery, busy, { count: 4 }, undated, null, TODAY);
-  assert.deepEqual(hot.parts, { googleAds: 30, metaAds: 20, gallery: 15, software: 0, social: 8, reviews: 5 });
+  assert.deepEqual(hot.parts, { ads: 50, gallery: 15, software: 0, social: 8, reviews: 5 });
   assert.equal(hot.score, 78);
   assert.equal(hot.tier, 'A');
   assert.match(hot.why, /running Google ads; running Facebook\/Instagram ads; gallery: no dates found, stock photos, no towns named/);
@@ -97,10 +97,10 @@ test('scoring: ad spend leads, an unclear gallery adds 15, a gallery showing rec
   const freshLocal = { images: 30, stockPhotos: 0, newestDate: '2026-12-01', localMentions: 4 };
   const spender = scoreProspect({ ...c, meta: { count: 1 } }, withGallery, { last60: 2, newestDays: 3, replyShare: 0 }, { count: 2 }, freshLocal, null, TODAY);
   assert.equal(spender.parts.gallery, 0);
-  assert.equal(spender.score, 58); // Google 30 + Facebook 20 + social 8: tier B
+  assert.equal(spender.score, 58); // both ads 50 + social 8: tier B
   assert.match(spender.why, /gallery shows recent real work/);
   const spenderWithGallery = scoreProspect({ ...c, meta: { count: 1 } }, withGallery, busy, { count: 2 }, freshLocal, null, TODAY);
-  assert.equal(spenderWithGallery.tier, 'A'); // 30 + 20 + 8 + 5
+  assert.equal(spenderWithGallery.tier, 'A'); // 50 + 8 + 5
 
   const noGallery = analyzeSite(page('<p>© 2026</p>'), 'https://b.com', TODAY);
   const quiet = scoreProspect(c, noGallery, { last60: 2, newestDays: 3, replyShare: 0 }, { count: 0 }, null, null, TODAY);
@@ -109,8 +109,10 @@ test('scoring: ad spend leads, an unclear gallery adds 15, a gallery showing rec
   assert.equal(quiet.tier, 'C');
   assert.match(quiet.why, /Facebook ads not checked/);
   const googleOnly = scoreProspect({ ...c, meta: { count: 0 } }, noGallery, busy, { count: 2 }, null, null, TODAY);
-  assert.equal(googleOnly.score, 60); // Google 30 + no gallery 25 + reviews 5
+  assert.equal(googleOnly.score, 65); // either ads 35 + no gallery 25 + reviews 5
   assert.equal(googleOnly.tier, 'A');
+  const metaOnly = scoreProspect({ ...c, meta: { count: 2 } }, noGallery, busy, { count: 0 }, null, null, TODAY);
+  assert.equal(metaOnly.parts.ads, googleOnly.parts.ads); // Facebook alone counts the same as Google alone
   assert.equal(scoreProspect(c, withGallery, busy, { count: 2 }, null, null, TODAY).parts.gallery, 15); // gallery not read
 });
 

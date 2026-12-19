@@ -53,7 +53,7 @@ Hardscaping (patios, pavers, retaining walls, walkways, fire pits, outdoor kitch
 - Its site loads without a bot check.
 
 **Points (100):** ad spend matters most, and an unclear gallery never holds back a business that's spending on ads.
-- **Ad spend: 50.** Google ads in the last 90 days get 30, and active Facebook or Instagram ads get 20.
+- **Ad spend: 50.** Google ads in the last 90 days and active Facebook or Instagram ads count the same: either one gets 35, and both get 50.
 - **Gallery: 25.** It only adds points.
   - No gallery at all gets 25.
   - A weak, stale, stock, undated or unread gallery, or one that names no local towns, gets 15.
@@ -78,7 +78,7 @@ A photo with no date counts as unknown, not stale.
 
 **Data provider:** every paid lookup goes through [treg](https://treg.to) (`prospect/treg.mjs`), on one prepaid balance and one `TREG_TOKEN`. Maps listings, the preview's place lookup and Google reviews come from Litescrape, Google ads from ScrapeCreators (Ads Transparency Center), Facebook/Instagram ads from treg's routed Ad Library tool. Litescrape's Maps rows have no Google photo count, so photos aren't scored.
 
-**Facebook and Instagram ads:** Meta's own API doesn't cover US commercial ads, so `score` counts each business's active ads through treg's Ad Library tool (`treg.meta-ads.library.advertiser`, by website domain) into the `meta_ads_active` column. Any active ads are worth 20 points.
+**Facebook and Instagram ads:** Meta's own API doesn't cover US commercial ads, so `score` counts each business's active ads through treg's Ad Library tool (`treg.meta-ads.library.advertiser`, by website domain) into the `meta_ads_active` column. They count the same as Google ads.
 
 **Checked by hand while you build the preview:**
 - Meta ads, when `meta_ads_active` is empty (the `meta_ads_check` link).
